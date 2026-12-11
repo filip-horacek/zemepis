@@ -6,8 +6,8 @@
 <title>Zeměpis – procvičování</title>
 <meta name="claude:search" content="Zeměpisná procvičovačka v češtině. Vybereš kontinent (Evropa, Amerika, Asie) nebo Česko, pak celý kontinent, oblast nebo jednotlivé země a témata: hlavní města, jazyky, měny, řeky, pohoří. Odpovídáš výběrem ze čtyř možností nebo psaním, na konci vidíš skóre a chyby. Jsou tu i přehledné karty zemí k učení. Vzhled jako jednoduchý kvíz na mobilu i počítači.">
 <style>
-:root{--bg:#f6f3ea;--card:#fffdf7;--ink:#1f2a24;--muted:#6b7468;--line:#e2dccb;--accent:#2f7d5b;--accent-ink:#fff;--ok:#2e8b57;--okbg:#e3f4ea;--bad:#c0392b;--badbg:#fbe6e3}
-@media (prefers-color-scheme:dark){:root{--bg:#151a17;--card:#1e2521;--ink:#eef2ee;--muted:#9aa89c;--line:#2e3832;--accent:#4fb283;--accent-ink:#0c1a13;--ok:#5bc58a;--okbg:#18362a;--bad:#ef7b6e;--badbg:#3b1f1b}}
+:root{--bg:#f6f3ea;--card:#fffdf7;--ink:#1f2a24;--muted:#6b7468;--line:#e2dccb;--accent:#2f7d5b;--accent-ink:#fff;--ok:#2e8b57;--okbg:#e3f4ea;--bad:#c0392b;--badbg:#fbe6e3;--sea:#d9e7ee;--land:#fffdf7;--land2:#e9e4d4;--hl:#e0462f}
+@media (prefers-color-scheme:dark){:root{--bg:#151a17;--card:#1e2521;--ink:#eef2ee;--muted:#9aa89c;--line:#2e3832;--accent:#4fb283;--accent-ink:#0c1a13;--ok:#5bc58a;--okbg:#18362a;--bad:#ef7b6e;--badbg:#3b1f1b;--sea:#162329;--land:#2a342e;--land2:#202923;--hl:#ff7a5c}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
@@ -62,6 +62,17 @@ input.ans:focus{outline:none;border-color:var(--accent)}
 .note{color:var(--muted);font-size:.85rem;margin:6px 0 0}
 .auth{max-width:420px;margin:24px auto}
 .auth form{margin-top:10px}
+.mapbox svg{display:block;width:100%;max-height:54vh;border-radius:14px;border:1px solid var(--line);background:var(--sea)}
+.mapbox .bg{fill:var(--land2);stroke:var(--line);stroke-width:1}
+.mapbox .st{fill:var(--land);stroke:var(--line);stroke-width:1}
+.mapbox .st.hl{fill:var(--hl);fill-opacity:.8;stroke:var(--hl)}
+.mapbox .rvh{fill:none;stroke:#fff;stroke-opacity:.55;stroke-width:11;stroke-linecap:round;stroke-linejoin:round}
+.mapbox .rv{fill:none;stroke:var(--hl);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.mapbox .dot{fill:var(--hl);stroke:#fff;stroke-width:3}
+.mapbox .ring{fill:none;stroke:var(--hl);stroke-width:4}
+.mapbox .pulse{fill:var(--hl);fill-opacity:.4;transform-box:fill-box;transform-origin:center;animation:pls 1.6s ease-out infinite}
+.mapbox .lbl{font:600 30px system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:7px;stroke-linejoin:round}
+@keyframes pls{from{transform:scale(.6);opacity:.7}to{transform:scale(2.4);opacity:0}}
 .credit{margin:28px auto 36px;text-align:center;color:var(--muted);font-size:.85rem}
 .draft{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -72,6 +83,7 @@ input.ans:focus{outline:none;border-color:var(--accent)}
 <footer class="credit">Zakladatel aplikace: <b>Filip Horáček</b></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
+<script src="maps.js"></script>
 <script>
 "use strict";
 /* ================= DATA ================= */
@@ -116,7 +128,7 @@ var CZ_RIV=["Vltava;Labe","Berounka;Vltava","Sázava;Vltava","Lužnice;Vltava","
 var CZ_MNT=["Krkonoše;Sněžka","Hrubý Jeseník;Praděd","Šumava;Plechý","Krušné hory;Klínovec","Orlické hory;Velká Deštná","Beskydy;Lysá hora","Brdy;Tok","Český les;Čerchov","Jizerské hory;Smrk","Žďárské vrchy;Devět skal","Doupovské hory;Hradiště","Blanský les;Kleť","České středohoří;Milešovka","Lužické hory;Luž","Českomoravská vrchovina;Javořice","Drahanská vrchovina;Skalky","Hostýnské vrchy;Kelčský Javorník"];
 var CZ_KR=["Jihočeský kraj;České Budějovice","Plzeňský kraj;Plzeň","Karlovarský kraj;Karlovy Vary","Ústecký kraj;Ústí nad Labem","Liberecký kraj;Liberec","Královéhradecký kraj;Hradec Králové","Pardubický kraj;Pardubice","Kraj Vysočina;Jihlava","Jihomoravský kraj;Brno","Olomoucký kraj;Olomouc","Zlínský kraj;Zlín","Moravskoslezský kraj;Ostrava"];
 
-var TOPICS={cap:"Hlavní města",lang:"Jazyky",cur:"Měny",riv:"Řeky",mnt:"Pohoří",kr:"Kraje a krajská města"};
+var TOPICS={map:"🗺️ Slepá mapa",cap:"Hlavní města",lang:"Jazyky",cur:"Měny",riv:"Řeky",mnt:"Pohoří",kr:"Kraje a krajská města"};
 
 /* ================= PŘÍPRAVA DAT ================= */
 function uniq(a){return a.filter(function(x,i){return a.indexOf(x)===i})}
@@ -129,7 +141,7 @@ function parseCountry(s){
 }
 function parsePair(s){var f=s.split(";");return {a:f[0],b:f[1],t:f[2]?f[2].split(","):[]}}
 function mkCont(id,title,icon,reg,cs,rv,mt){
-  var C={id:id,title:title,icon:icon,reg:reg,countries:cs.map(parseCountry),riv:rv.map(parsePair),mnt:mt.map(parsePair),topics:["cap","lang","cur","riv","mnt"]};
+  var C={id:id,title:title,icon:icon,reg:reg,countries:cs.map(parseCountry),riv:rv.map(parsePair),mnt:mt.map(parsePair),topics:["cap","lang","cur","riv","mnt","map"]};
   C.pCap=uniq(C.countries.map(function(x){return x.c}));
   C.pCou=C.countries.map(function(x){return x.n});
   C.pLang=uniq([].concat.apply([],C.countries.map(function(x){return x.l})));
@@ -143,7 +155,7 @@ var CONTS={
  eu:mkCont("eu","Evropa","🏰",EU_REG,EU_C,EU_RIV,EU_MNT),
  am:mkCont("am","Amerika","🌎",AM_REG,AM_C,AM_RIV,AM_MNT),
  as:mkCont("as","Asie","🏯",AS_REG,AS_C,AS_RIV,AS_MNT),
- cz:{id:"cz",title:"Česko",icon:"🇨🇿",reg:[],countries:[],topics:["riv","mnt","kr"],
+ cz:{id:"cz",title:"Česko",icon:"🇨🇿",reg:[],countries:[],topics:["riv","mnt","kr","map"],
   riv:CZ_RIV.map(parsePair),mnt:CZ_MNT.map(parsePair),kr:CZ_KR.map(parsePair)}
 };
 (function(){var C=CONTS.cz;
@@ -184,7 +196,7 @@ function home(){
 function openCont(id){
   S.cont=CONTS[id];S.scope=S.cont.countries.length?"all":"all";S.sel={};
   S.topics={};
-  var def=S.cont.countries.length?["cap","lang","cur","riv","mnt"]:S.cont.topics;
+  var def=S.cont.countries.length?["cap","lang","cur","riv","mnt"]:["riv","mnt","kr"];
   def.forEach(function(t){S.topics[t]=true});
   S.dir="f";
   setup();
@@ -201,6 +213,18 @@ function related(list,cts){
   var names=cts.map(function(c){return c.n});
   return list.filter(function(r){return r.t.some(function(t){return names.indexOf(t)>=0})});
 }
+function mapItems(){
+  var C=S.cont,Z=window.ZMAP&&window.ZMAP[C.id],out=[],cts=selCountries();
+  if(!Z)return out;
+  if(C.countries.length)cts.forEach(function(c){
+    if(Z.cap[c.n])out.push({k:"map",s:"cap",cn:c});
+    if(Z.st[c.n])out.push({k:"map",s:"st",cn:c});
+  });
+  else C.kr.forEach(function(r){if(Z.kr[r.b])out.push({k:"map",s:"kr",r:r})});
+  related(C.riv,cts).forEach(function(r){if(Z.riv[r.a])out.push({k:"map",s:"riv",r:r})});
+  related(C.mnt,cts).forEach(function(r){if(Z.mnt[r.a])out.push({k:"map",s:"mnt",r:r})});
+  return out;
+}
 function pickItems(){
   var C=S.cont,out=[],cts=selCountries();
   Object.keys(S.topics).forEach(function(t){
@@ -209,6 +233,7 @@ function pickItems(){
     else if(t==="riv")related(C.riv,cts).forEach(function(r){out.push({k:"riv",r:r})});
     else if(t==="mnt")related(C.mnt,cts).forEach(function(r){out.push({k:"mnt",r:r})});
     else if(t==="kr")C.kr.forEach(function(r){out.push({k:"kr",r:r})});
+    else if(t==="map")mapItems().forEach(function(m){out.push(m)});
   });
   return out;
 }
@@ -218,6 +243,7 @@ function topicCount(t){
   if(t==="riv")return related(C.riv,cts).length;
   if(t==="mnt")return related(C.mnt,cts).length;
   if(t==="kr")return C.kr.length;
+  if(t==="map")return mapItems().length;
   return 0;
 }
 function chips(k,opts,val){
@@ -255,6 +281,7 @@ function setup(){
     h+='<div class="row"><span class="l">Směr</span>'+chips("dir",lbl,S.dir)+'</div>';
   }
   var total=pickItems().length;
+  if(S.topics.map&&topicCount("map")>0)h+='<p class="note">🗺️ Na slepé mapě se zvýrazní město, stát, řeka nebo pohoří (u pohoří značka ▲ na nejvyšší hoře) a ty ho pojmenuješ.</p>';
   h+='<p class="note">K dispozici: '+total+' otázek.'+(S.mode==="type"?' Při psaní nevadí diakritika ani velká písmena.':'')+'</p></div>';
   h+='<div class="stack"><button class="btn" id="go"'+(total?'':' disabled')+'>Začít</button>';
   if(hasC)h+='<button class="btn ghost" id="study"'+(selCountries().length?'':' disabled')+'>📖 Karty zemí (učení)</button>';
@@ -304,9 +331,17 @@ function start(){
   showQ();
 }
 function cInfo(c){return c.n+": hlavní město "+c.c+" · jazyk: "+c.l.join(", ")+" · měna: "+c.m}
+function plain(a){return a.replace(/\s*\(.*\)\s*$/,"")}
+function altsOf(a){var al=[],p=plain(a),m=a.match(/\((.*)\)/);if(p!==a)al.push(p);if(m)al.push(m[1]);return al}
 function mk(q){
   var C=S.cont,it=q.it,f=q.d==="f",o,cn=it.cn,r=it.r;
-  if(it.k==="cap"){
+  if(it.k==="map"){
+    if(it.s==="cap")o={prompt:"Které město je zvýrazněno na slepé mapě?",ans:cn.c,alts:cn.ca,pool:C.pCap,info:cInfo(cn),map:{s:"cap",key:cn.n}};
+    else if(it.s==="st")o={prompt:"Který stát je zvýrazněn na slepé mapě?",ans:cn.n,alts:cn.na,pool:C.pCou,info:cInfo(cn),map:{s:"st",key:cn.n}};
+    else if(it.s==="riv")o={prompt:"Která řeka je zvýrazněna na slepé mapě?",ans:r.a,alts:altsOf(r.a),pool:C.riv.map(function(x){return x.a}),info:"Řeka "+r.a+" se vlévá do: "+r.b+(r.t.length?" · protéká: "+r.t.join(", "):""),map:{s:"riv",key:r.a}};
+    else if(it.s==="mnt")o={prompt:"Které pohoří je zvýrazněno na slepé mapě? (▲ = nejvyšší hora)",ans:r.a,alts:altsOf(r.a),pool:C.pRange,info:"Nejvyšší hora pohoří "+r.a+": "+r.b,map:{s:"mnt",key:r.a}};
+    else o={prompt:"Které krajské město je zvýrazněno na slepé mapě?",ans:r.b,alts:[],pool:C.pKrC,info:r.b+" je krajské město – "+r.a,map:{s:"kr",key:r.b}};
+  }else if(it.k==="cap"){
     o=f?{prompt:"Které je hlavní město státu "+cn.n+"?",ans:cn.c,alts:cn.ca,pool:C.pCap}
        :{prompt:"Hlavní město "+cn.c+" patří kterému státu?",ans:cn.n,alts:cn.na,pool:C.pCou};
     o.info=cInfo(cn);
@@ -331,12 +366,27 @@ function mk(q){
   o.valid=valid;o.q=q;
   return o;
 }
+function mapSvg(m,reveal){
+  var C=S.cont,Z=window.ZMAP[C.id],h='<div class="mapbox"><svg viewBox="0 0 '+Z.w+' '+Z.h+'" role="img" aria-label="Slepá mapa"><path class="bg" d="'+Z.bg+'"/>';
+  Object.keys(Z.st).forEach(function(n){h+='<path class="st'+(m.s==="st"&&m.key===n?' hl':'')+'" d="'+Z.st[n]+'"/>'});
+  var pt=null;
+  if(m.s==="riv")h+='<path class="rvh" d="'+Z.riv[m.key]+'"/><path class="rv" d="'+Z.riv[m.key]+'"/>';
+  else if(m.s==="cap"||m.s==="kr"||m.s==="mnt")pt=Z[m.s][m.key];
+  else if(m.s==="st"&&Z.st[m.key].length<400&&Z.cap[m.key]){var c=Z.cap[m.key];h+='<circle class="pulse" cx="'+c[0]+'" cy="'+c[1]+'" r="22"/><circle class="ring" cx="'+c[0]+'" cy="'+c[1]+'" r="22"/>'}
+  if(pt){
+    if(m.s==="mnt")h+='<circle class="pulse" cx="'+pt[0]+'" cy="'+pt[1]+'" r="20"/><path class="dot" d="M'+pt[0]+' '+(pt[1]-16)+'l15 26h-30z"/>';
+    else h+='<circle class="pulse" cx="'+pt[0]+'" cy="'+pt[1]+'" r="20"/><circle class="dot" cx="'+pt[0]+'" cy="'+pt[1]+'" r="11"/>';
+    if(reveal&&S.cur)h+='<text class="lbl" x="'+(pt[0]+(pt[0]>Z.w*0.72?-20:20))+'" y="'+(pt[1]-18)+'" text-anchor="'+(pt[0]>Z.w*0.72?'end':'start')+'">'+esc(S.cur.ans)+'</text>';
+  }
+  return h+'</svg></div>';
+}
 function showQ(){
   var total=S.queue.length;
   if(S.i>=total)return finish();
   var cur=mk(S.queue[S.i]);S.cur=cur;S.locked=false;
   var h='<div class="top"><button class="back" id="back">✕</button><div class="bar"><i style="width:'+Math.round(S.i/total*100)+'%"></i></div><span class="cnt">'+(S.i+1)+' / '+total+'</span></div>';
   h+='<div class="q">'+esc(cur.prompt)+'</div>';
+  if(cur.map)h+='<div id="mp">'+mapSvg(cur.map,false)+'</div>';
   if(S.mode==="choice"){
     h+='<div class="opts">'+cur.opts.map(function(o,i){return '<button class="opt" data-i="'+i+'">'+esc(o)+'</button>'}).join("")+'</div>';
   }else{
@@ -360,6 +410,7 @@ function grade(val,btn){
   var cur=S.cur;
   var ok=norm(val)!==""&&cur.valid.indexOf(norm(val))>=0;
   if(ok)S.score++;else S.wrong.push(cur.q);
+  var mp=document.getElementById("mp");if(mp&&cur.map)mp.innerHTML=mapSvg(cur.map,true);
   var extra=cur.alts.length&&cur.q.it.k==="lang"?" (také: "+cur.alts.join(", ")+")":"";
   if(S.mode==="choice"){
     Array.prototype.forEach.call(app.querySelectorAll(".opt"),function(b,i){
