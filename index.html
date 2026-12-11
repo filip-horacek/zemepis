@@ -653,20 +653,22 @@ function profile(){
 /* ================= SURF (hra) ================= */
 var SF={topic:"all",mode:"choice"},G=null;
 var SBD=[],WAL={coins:0,equip:{},revives:0,owned:[]},SHOP=[],SHOPTAB="hat";
-var SHOP0=[["c_blue","Modrá","color",10],["c_green","Zelená","color",10],["c_pink","Růžová","color",10],["c_purple","Fialová","color",15],["c_red","Červená","color",15],["h_cap","Kšiltovka","hat",25],["h_beanie","Čepice","hat",30],["h_party","Party klobouk","hat",40],["h_cowboy","Kovboj","hat",60],["h_top","Cylindr","hat",90],["h_crown","Koruna","hat",150],["f_glasses","Brýle","face",25],["f_sun","Sluneční brýle","face",30],["f_mustache","Knír","face",20],["f_goggles","Plavecké brýle","face",45],["s_red","Červené tričko","shirt",15],["s_stripes","Pruhované","shirt",25],["s_hawaii","Havajská košile","shirt",40],["s_wetsuit","Neopren","shirt",55],["s_gold","Zlatý dres","shirt",200],["b_red","Červené prkno","board",20],["b_rainbow","Duhové prkno","board",60],["b_fire","Ohnivé prkno","board",100],["b_gold","Zlaté prkno","board",250],["revive","Druhá šance","revive",15]].map(function(a){return {id:a[0],name:a[1],kind:a[2],price:a[3]}});
-var AVCOL={c_blue:"#5aa9ff",c_green:"#5fd08a",c_pink:"#ff8fc4",c_purple:"#a98bff",c_red:"#ff6b6b"};
+var SHOP0=[["c_blue","Modrá","color",20],["c_green","Zelená","color",20],["c_pink","Růžová","color",20],["c_purple","Fialová","color",30],["c_red","Červená","color",30],["h_cap","Kšiltovka","hat",50],["h_beanie","Čepice","hat",60],["h_party","Party klobouk","hat",80],["h_cowboy","Kovboj","hat",120],["h_top","Cylindr","hat",180],["h_crown","Koruna","hat",300],["f_glasses","Brýle","face",50],["f_sun","Sluneční brýle","face",60],["f_mustache","Knír","face",40],["f_goggles","Plavecké brýle","face",90],["s_red","Červené tričko","shirt",30],["s_stripes","Pruhované","shirt",50],["s_hawaii","Havajská košile","shirt",80],["s_wetsuit","Neopren","shirt",110],["s_gold","Zlatý dres","shirt",400],["b_red","Červené prkno","board",40],["b_rainbow","Duhové prkno","board",120],["b_fire","Ohnivé prkno","board",200],["b_gold","Zlaté prkno","board",500],["revive","Druhá šance","revive",30],["h_halo","Svatozář","hat",1500],["f_laser","Laserové oči","face",2000],["h_diamond","Diamantová koruna","hat",3000],["s_diamond","Diamantový oblek","shirt",4000],["b_galaxy","Galaktické prkno","board",5000],["c_rainbow","Duhová postavička","color",8000]].map(function(a){return {id:a[0],name:a[1],kind:a[2],price:a[3]}});
+var AVCOL={c_blue:"#5aa9ff",c_green:"#5fd08a",c_pink:"#ff8fc4",c_purple:"#a98bff",c_red:"#ff6b6b",c_rainbow:"url(#avrb)"};
 function avatarSvg(eq,px){
   eq=eq||{};var skin=AVCOL[eq.color]||"#ffd166",o='';
-  o+='<defs><linearGradient id="avrb" x1="0" x2="1"><stop offset="0" stop-color="#ff5a5a"/><stop offset=".25" stop-color="#ffd23f"/><stop offset=".5" stop-color="#5fd08a"/><stop offset=".75" stop-color="#5aa9ff"/><stop offset="1" stop-color="#a98bff"/></linearGradient><linearGradient id="avfire" x1="0" x2="1"><stop offset="0" stop-color="#ffd23f"/><stop offset="1" stop-color="#ff3b1f"/></linearGradient></defs>';
-  var bf={b_red:"#ff5a5a",b_rainbow:"url(#avrb)",b_fire:"url(#avfire)",b_gold:"#f5c542"}[eq.board]||"#f4f1ea";
+  o+='<defs><linearGradient id="avrb" x1="0" x2="1"><stop offset="0" stop-color="#ff5a5a"/><stop offset=".25" stop-color="#ffd23f"/><stop offset=".5" stop-color="#5fd08a"/><stop offset=".75" stop-color="#5aa9ff"/><stop offset="1" stop-color="#a98bff"/></linearGradient><linearGradient id="avgal" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#1b1140"/><stop offset=".5" stop-color="#5b2a9e"/><stop offset="1" stop-color="#1e6fd9"/></linearGradient><linearGradient id="avfire" x1="0" x2="1"><stop offset="0" stop-color="#ffd23f"/><stop offset="1" stop-color="#ff3b1f"/></linearGradient></defs>';
+  var bf={b_red:"#ff5a5a",b_rainbow:"url(#avrb)",b_fire:"url(#avfire)",b_gold:"#f5c542",b_galaxy:"url(#avgal)"}[eq.board]||"#f4f1ea";
   o+='<rect x="6" y="88" width="88" height="9" rx="4.5" fill="'+bf+'" stroke="#00000033"/>';
+  if(eq.board==="b_galaxy")o+='<circle cx="18" cy="92" r="1.2" fill="#fff"/><circle cx="40" cy="95" r="1" fill="#fff"/><circle cx="62" cy="91" r="1.3" fill="#fff"/><circle cx="82" cy="94" r="1" fill="#fff"/>';
   var sh=eq.shirt;
-  var sf={s_red:"#ff6b6b",s_stripes:"#ffffff",s_hawaii:"#3fc1c9",s_wetsuit:"#2b2f3a",s_gold:"#f5c542"}[sh]||"#e8eef7";
+  var sf={s_red:"#ff6b6b",s_stripes:"#ffffff",s_hawaii:"#3fc1c9",s_wetsuit:"#2b2f3a",s_gold:"#f5c542",s_diamond:"#8be9ff"}[sh]||"#e8eef7";
   o+='<circle cx="25" cy="70" r="6" fill="'+skin+'"/><circle cx="75" cy="70" r="6" fill="'+skin+'"/>';
   o+='<rect x="29" y="56" width="42" height="34" rx="14" fill="'+sf+'" stroke="#00000022"/>';
   if(sh==="s_stripes")o+='<rect x="29" y="64" width="42" height="5" fill="#5aa9ff"/><rect x="29" y="74" width="42" height="5" fill="#5aa9ff"/><rect x="29" y="84" width="42" height="4" fill="#5aa9ff"/>';
   if(sh==="s_hawaii")o+='<circle cx="40" cy="66" r="3" fill="#ff8fc4"/><circle cx="58" cy="72" r="3" fill="#ffd23f"/><circle cx="44" cy="80" r="3" fill="#ffd23f"/><circle cx="62" cy="62" r="2.5" fill="#ff8fc4"/>';
   if(sh==="s_wetsuit")o+='<rect x="47" y="56" width="6" height="34" fill="#35d0e0"/>';
+  if(sh==="s_diamond")o+='<path d="M29 66 L50 56 L71 66 L50 90 Z" fill="#ffffff66" stroke="#fff" stroke-width="1.5"/><path d="M50 56 L50 90 M29 66 L71 66" stroke="#fff" stroke-width="1.2"/>';
   if(sh==="s_gold")o+='<path d="M36 60 Q40 74 36 86" stroke="#fff6" stroke-width="3" fill="none"/>';
   o+='<circle cx="50" cy="36" r="24" fill="'+skin+'" stroke="#00000022"/>';
   o+='<circle cx="40" cy="35" r="3.4" fill="#222"/><circle cx="60" cy="35" r="3.4" fill="#222"/><path d="M40 46 Q50 54 60 46" stroke="#222" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
@@ -675,12 +677,15 @@ function avatarSvg(eq,px){
   if(f==="f_sun")o+='<rect x="30" y="29" width="18" height="11" rx="4.5" fill="#111"/><rect x="52" y="29" width="18" height="11" rx="4.5" fill="#111"/><rect x="47" y="31" width="6" height="2.4" fill="#111"/>';
   if(f==="f_mustache")o+='<path d="M37 47 Q44 41 50 45 Q56 41 63 47 Q56 51 50 48 Q44 51 37 47Z" fill="#5b3a1e"/>';
   if(f==="f_goggles")o+='<rect x="26" y="31" width="48" height="4" fill="#222"/><circle cx="40" cy="35" r="8" fill="#7fd6ff" stroke="#222" stroke-width="2.6"/><circle cx="60" cy="35" r="8" fill="#7fd6ff" stroke="#222" stroke-width="2.6"/>';
+  if(f==="f_laser")o+='<circle cx="40" cy="35" r="5" fill="#ff2d2d"/><circle cx="60" cy="35" r="5" fill="#ff2d2d"/><path d="M40 35 L6 62 M60 35 L94 62" stroke="#ff2d2d" stroke-width="3" stroke-linecap="round" opacity=".85"/>';
   var h=eq.hat;
   if(h==="h_cap")o+='<path d="M27 30 Q50 4 73 30 Z" fill="#ff5a5a"/><rect x="50" y="27" width="32" height="6" rx="3" fill="#d94343"/>';
   if(h==="h_beanie")o+='<path d="M26 30 Q26 6 50 6 Q74 6 74 30 Z" fill="#5aa9ff"/><rect x="25" y="25" width="50" height="8" rx="4" fill="#3b82e0"/><circle cx="50" cy="5" r="5" fill="#fff"/>';
   if(h==="h_party")o+='<path d="M50 -2 L33 26 L67 26 Z" fill="#a98bff"/><circle cx="44" cy="16" r="2.4" fill="#ffd23f"/><circle cx="55" cy="12" r="2.4" fill="#ff8fc4"/><circle cx="52" cy="21" r="2.4" fill="#5fd08a"/><circle cx="50" cy="-1" r="4" fill="#ffd23f"/>';
   if(h==="h_cowboy")o+='<ellipse cx="50" cy="26" rx="38" ry="6" fill="#b5834a"/><path d="M33 26 Q33 4 50 4 Q67 4 67 26 Z" fill="#c9954f"/><rect x="33" y="19" width="34" height="4" fill="#7a4f22"/>';
   if(h==="h_top")o+='<rect x="34" y="0" width="32" height="27" rx="2" fill="#222"/><rect x="25" y="25" width="50" height="5" rx="2.5" fill="#222"/><rect x="34" y="19" width="32" height="5" fill="#d94343"/>';
+  if(h==="h_halo")o+='<ellipse cx="50" cy="8" rx="21" ry="5.5" fill="none" stroke="#ffe066" stroke-width="4"/><ellipse cx="50" cy="8" rx="21" ry="5.5" fill="none" stroke="#fff7c2" stroke-width="1.4"/>';
+  if(h==="h_diamond")o+='<path d="M29 24 L33 5 L41 16 L50 3 L59 16 L67 5 L71 24 Z" fill="#8be9ff" stroke="#3fb7d9" stroke-width="1.5"/><path d="M41 16 L45 24 M50 3 L50 24 M59 16 L55 24" stroke="#fff" stroke-width="1.2"/><circle cx="50" cy="19" r="2.6" fill="#fff"/>';
   if(h==="h_crown")o+='<path d="M29 24 L33 5 L41 16 L50 3 L59 16 L67 5 L71 24 Z" fill="#f5c542" stroke="#d9a800" stroke-width="1.5"/><circle cx="50" cy="19" r="2.6" fill="#d94343"/><circle cx="38" cy="20" r="2" fill="#5aa9ff"/><circle cx="62" cy="20" r="2" fill="#5fd08a"/>';
   return '<svg viewBox="0 -6 100 106" width="'+px+'" height="'+Math.round(px*1.06)+'" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'+o+'</svg>';
 }
