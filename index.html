@@ -82,8 +82,11 @@ input.ans:focus{outline:none;border-color:var(--accent)}
 .mpan .mrow{display:flex;gap:8px;margin:8px 0}
 .mpan .mrow .btn{width:auto;padding:10px 16px}
 .mres{list-style:none;margin:8px 0 0;padding:0;max-height:34vh;overflow:auto}
-.mres li button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:6px 2px}
-.mres li.on button{color:var(--accent);font-weight:600}
+.mres li{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line);padding:6px 0}
+.mres li .who{display:flex;gap:10px;align-items:center;flex:1;min-width:0}
+.mres li .who>span{min-width:0}
+.mres li b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mres li button{background:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px;flex:none}
 .mres img{width:44px;height:44px;border-radius:6px;background:var(--line);flex:none}
 .mres small{display:block;color:var(--muted);font-weight:400}
 .mpan audio{width:100%;margin-top:8px}
@@ -612,7 +615,8 @@ function profile(){
   document.getElementById("outb").onclick=function(){S.cont=null;S.queue=[];S.cur=null;SB.auth.signOut()};
 }
 /* ================= HUDBA ================= */
-var MUS={tab:"s",res:[],cur:-1,ready:false};
+var MUS={tab:"s",res:[],q:[],ready:false,inst:0,base:["https://api.piped.private.coffee","https://pipedapi.kavin.rocks","https://pipedapi.adminforge.de"]};
+try{MUS.q=JSON.parse(localStorage.getItem("zem_queue")||"[]")||[]}catch(x){MUS.q=[]}
 function musLink(u){
   u=String(u||"").trim();var m;
   if((m=u.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(playlist|album|track|artist|episode|show)\/([A-Za-z0-9]+)/)))
@@ -630,70 +634,93 @@ function musOpen(on){
 function musShow(on){
   var b=document.getElementById("mfab");if(!b)return;
   b.style.display=on?"block":"none";
-  if(!on){musOpen(false);musStop()}
+  if(!on){musOpen(false);var f=document.getElementById("mfr");if(f)f.innerHTML=""}
 }
-function musStop(){
-  var a=document.getElementById("maud");if(a){a.pause();a.removeAttribute("src")}
-  var f=document.getElementById("mfr");if(f)f.innerHTML="";
-  MUS.cur=-1;musList();
-}
+function musSave(){try{localStorage.setItem("zem_queue",JSON.stringify(MUS.q))}catch(x){}}
 function musBuild(){
   MUS.ready=true;
   var saved="";try{saved=localStorage.getItem("zem_music")||""}catch(x){}
   document.getElementById("mpan").innerHTML='<div class="mhead"><h3>🎵 Hudba při cvičení</h3><button class="back" id="mx" aria-label="Zavřít">✕</button></div>'+
-   '<div class="row"><button class="chip" id="mts" aria-pressed="true">Hledat písničku</button><button class="chip" id="mtl" aria-pressed="false">Odkaz na playlist</button></div>'+
-   '<div id="mps"><div class="mrow"><input type="text" id="mq" placeholder="Interpret nebo název písničky…" autocomplete="off"><button class="btn" id="mgo">Hledat</button></div><ul class="mres" id="mlist"></ul><p class="note" id="mmsg">Přehrávají se 30sekundové ukázky, po skončení jedna naváže další ze seznamu.</p></div>'+
-   '<div id="mpl" style="display:none"><div class="mrow"><input type="text" id="mlink" placeholder="Vlož odkaz na Spotify nebo YouTube" autocomplete="off"><button class="btn" id="mplay">Přehrát</button></div><p class="note" id="mlmsg">Funguje odkaz na písničku, album nebo playlist ze Spotify a na video nebo playlist z YouTube. Spotify hraje celé písně, když jsi v prohlížeči přihlášený do Spotify, jinak jen ukázky.</p></div>'+
-   '<div id="mfr"></div><audio id="maud" controls preload="none"></audio>';
+   '<div id="mfr"></div>'+
+   '<div class="row"><button class="chip" id="mts" aria-pressed="true">Hledat</button><button class="chip" id="mtq" aria-pressed="false">Fronta</button><button class="chip" id="mtl" aria-pressed="false">Odkaz</button></div>'+
+   '<div id="mps"><div class="mrow"><input type="text" id="mq" placeholder="Interpret nebo název písničky…" autocomplete="off"><button class="btn" id="mgo">Hledat</button></div><ul class="mres" id="mlist"></ul><p class="note" id="mmsg">Hledá se na YouTube a hrají se celé písničky. Klepni na ▶ pro okamžité přehrání nebo na ＋ pro přidání do fronty.</p></div>'+
+   '<div id="mpq" style="display:none"><ul class="mres" id="mqlist"></ul><div class="mrow"><button class="btn" id="mqplay">▶ Přehrát frontu</button><button class="btn ghost" id="mqclr">Vyprázdnit</button></div><p class="note" id="mqmsg"></p></div>'+
+   '<div id="mpl" style="display:none"><div class="mrow"><input type="text" id="mlink" placeholder="Vlož odkaz na Spotify nebo YouTube" autocomplete="off"><button class="btn" id="mplay">Přehrát</button></div><p class="note" id="mlmsg">Funguje odkaz na písničku, album nebo playlist ze Spotify a na video nebo playlist z YouTube. Spotify hraje celé písně, když jsi v prohlížeči přihlášený do Spotify, jinak jen ukázky.</p></div>';
   var inp=document.getElementById("mlink");inp.value=saved;
   document.getElementById("mx").onclick=function(){musOpen(false)};
   document.getElementById("mts").onclick=function(){musTab("s")};
+  document.getElementById("mtq").onclick=function(){musTab("q")};
   document.getElementById("mtl").onclick=function(){musTab("l")};
   document.getElementById("mgo").onclick=musSearch;
   document.getElementById("mq").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();musSearch()}};
   document.getElementById("mplay").onclick=musEmbed;
   inp.onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();musEmbed()}};
-  document.getElementById("maud").onended=function(){if(MUS.cur+1<MUS.res.length)musPlay(MUS.cur+1)};
+  document.getElementById("mqplay").onclick=musPlayQueue;
+  document.getElementById("mqclr").onclick=function(){MUS.q=[];musSave();musQueue();musList()};
+  musQueue();
 }
 function musTab(t){
   MUS.tab=t;
-  document.getElementById("mps").style.display=t==="s"?"block":"none";
-  document.getElementById("mpl").style.display=t==="l"?"block":"none";
-  document.getElementById("mts").setAttribute("aria-pressed",String(t==="s"));
-  document.getElementById("mtl").setAttribute("aria-pressed",String(t==="l"));
+  ["s","q","l"].forEach(function(k){
+    document.getElementById(k==="s"?"mps":k==="q"?"mpq":"mpl").style.display=k===t?"block":"none";
+    document.getElementById(k==="s"?"mts":k==="q"?"mtq":"mtl").setAttribute("aria-pressed",String(k===t));
+  });
 }
 function musMsg(id,t){var e=document.getElementById(id);if(e)e.textContent=t}
+function mmss(d){d=Math.round(d||0);return Math.floor(d/60)+":"+("0"+(d%60)).slice(-2)}
+function musItem(x,btns){
+  return '<li><span class="who"><img alt="" src="https://i.ytimg.com/vi/'+esc(x.id)+'/default.jpg"><span><b>'+esc(x.t)+'</b><small>'+esc(x.a||"")+(x.d?' · '+mmss(x.d):'')+'</small></span></span>'+btns+'</li>';
+}
 function musList(){
   var ul=document.getElementById("mlist");if(!ul)return;
-  ul.innerHTML=MUS.res.map(function(x,i){
-    return '<li class="'+(i===MUS.cur?"on":"")+'"><button data-i="'+i+'"><img alt="" src="'+esc(x.artworkUrl60||"")+'"><span>'+esc(x.trackName)+'<small>'+esc(x.artistName)+'</small></span></button></li>';
-  }).join("");
-  Array.prototype.forEach.call(ul.querySelectorAll("button"),function(b){b.onclick=function(){musPlay(+b.getAttribute("data-i"))}});
+  ul.innerHTML=MUS.res.map(function(x,i){return musItem(x,'<button data-p="'+i+'" aria-label="Přehrát">▶</button><button data-a="'+i+'" aria-label="Přidat do fronty">＋</button>')}).join("");
+  Array.prototype.forEach.call(ul.querySelectorAll("[data-p]"),function(b){b.onclick=function(){var x=MUS.res[+b.getAttribute("data-p")];musFrame("https://www.youtube.com/embed/"+x.id+"?autoplay=1&rel=0",220,"YouTube")}});
+  Array.prototype.forEach.call(ul.querySelectorAll("[data-a]"),function(b){b.onclick=function(){musAdd(MUS.res[+b.getAttribute("data-a")])}});
+}
+function musAdd(x){
+  if(MUS.q.length>=10){musMsg("mmsg","Fronta je plná (nejvýš 10 písniček).");return}
+  MUS.q.push({id:x.id,t:x.t,a:x.a,d:x.d});musSave();musQueue();
+  musMsg("mmsg","Přidáno do fronty ("+MUS.q.length+"). Přehraješ ji na záložce Fronta.");
+}
+function musQueue(){
+  var tb=document.getElementById("mtq");if(tb)tb.textContent="Fronta ("+MUS.q.length+")";
+  var ul=document.getElementById("mqlist");if(!ul)return;
+  ul.innerHTML=MUS.q.map(function(x,i){return musItem(x,'<button data-u="'+i+'" aria-label="Nahoru">▲</button><button data-d="'+i+'" aria-label="Dolů">▼</button><button data-r="'+i+'" aria-label="Odebrat">✕</button>')}).join("");
+  musMsg("mqmsg",MUS.q.length?"Písničky se přehrají v tomto pořadí a po skončení jedné začne další. Po změně pořadí spusť frontu znovu.":"Fronta je prázdná. Na záložce Hledat přidej písničky tlačítkem ＋.");
+  function mv(i,j){if(j<0||j>=MUS.q.length)return;var t=MUS.q[i];MUS.q[i]=MUS.q[j];MUS.q[j]=t;musSave();musQueue()}
+  Array.prototype.forEach.call(ul.querySelectorAll("[data-u]"),function(b){b.onclick=function(){var i=+b.getAttribute("data-u");mv(i,i-1)}});
+  Array.prototype.forEach.call(ul.querySelectorAll("[data-d]"),function(b){b.onclick=function(){var i=+b.getAttribute("data-d");mv(i,i+1)}});
+  Array.prototype.forEach.call(ul.querySelectorAll("[data-r]"),function(b){b.onclick=function(){MUS.q.splice(+b.getAttribute("data-r"),1);musSave();musQueue()}});
+}
+function musFrame(src,h,kind){
+  document.getElementById("mfr").innerHTML='<iframe src="'+esc(src)+'" height="'+h+'" allow="autoplay; encrypted-media; clipboard-write; fullscreen; picture-in-picture" title="'+kind+'"></iframe>';
+}
+function musPlayQueue(){
+  if(!MUS.q.length){musMsg("mqmsg","Fronta je prázdná.");return}
+  var ids=MUS.q.map(function(x){return x.id});
+  musFrame("https://www.youtube.com/embed/"+ids[0]+"?autoplay=1&rel=0"+(ids.length>1?"&playlist="+ids.slice(1).join(","):""),220,"YouTube");
+}
+function musFetch(i,qs,tries){
+  if(tries>=MUS.base.length)return Promise.reject(new Error("fail"));
+  var k=(i+tries)%MUS.base.length,ctl=window.AbortController?new AbortController():null,tm=ctl?setTimeout(function(){ctl.abort()},7000):null;
+  return fetch(MUS.base[k]+"/search?filter=videos&q="+qs,ctl?{signal:ctl.signal}:{}).then(function(r){if(tm)clearTimeout(tm);if(!r.ok)throw new Error("http");return r.json()})
+    .then(function(j){if(!j||!j.items)throw new Error("bad");MUS.inst=k;return j.items})
+    .catch(function(){if(tm)clearTimeout(tm);return musFetch(i,qs,tries+1)});
 }
 function musSearch(){
   var q=document.getElementById("mq").value.trim();if(!q)return;
   musMsg("mmsg","Hledám…");
-  fetch("https://itunes.apple.com/search?media=music&entity=song&limit=25&country=CZ&term="+encodeURIComponent(q))
-    .then(function(r){return r.json()})
-    .then(function(j){
-      MUS.res=(j.results||[]).filter(function(x){return x.previewUrl});MUS.cur=-1;musList();
-      musMsg("mmsg",MUS.res.length?"Klepni na písničku. Přehrávají se 30sekundové ukázky, po skončení naváže další.":"Nic jsem nenašel, zkus jiný název.");
-    })
-    .catch(function(){musMsg("mmsg","Hledání se nepovedlo, zkus to znovu.")});
-}
-function musPlay(i){
-  var x=MUS.res[i];if(!x)return;
-  MUS.cur=i;var f=document.getElementById("mfr");if(f)f.innerHTML="";
-  var a=document.getElementById("maud");a.src=x.previewUrl;
-  var pr=a.play();if(pr&&pr.catch)pr.catch(function(){});
-  musList();
+  musFetch(MUS.inst,encodeURIComponent(q),0).then(function(items){
+    MUS.res=items.map(function(it){var m=String(it.url||"").match(/[?&]v=([A-Za-z0-9_-]{11})/);return m&&it.type==="stream"&&it.duration>0&&it.duration<1500?{id:m[1],t:it.title,a:it.uploaderName,d:it.duration}:null}).filter(Boolean).slice(0,20);
+    musList();
+    musMsg("mmsg",MUS.res.length?"Klepni na ▶ pro okamžité přehrání nebo na ＋ pro přidání do fronty.":"Nic jsem nenašel, zkus jiný název.");
+  }).catch(function(){musMsg("mmsg","Hledání na YouTube teď neodpovídá. Zkus to za chvíli, nebo vlož odkaz na záložce Odkaz.")});
 }
 function musEmbed(){
   var v=document.getElementById("mlink").value,l=musLink(v);
   if(!l){musMsg("mlmsg","Tenhle odkaz nepoznávám. Vlož odkaz ze Spotify (open.spotify.com) nebo z YouTube.");return}
   try{localStorage.setItem("zem_music",v.trim())}catch(x){}
-  var a=document.getElementById("maud");a.pause();a.removeAttribute("src");MUS.cur=-1;musList();
-  document.getElementById("mfr").innerHTML='<iframe src="'+esc(l.src)+'" height="'+l.h+'" allow="autoplay; encrypted-media; clipboard-write; fullscreen; picture-in-picture" loading="lazy" title="'+l.kind+'"></iframe>';
+  musFrame(l.src,l.h,l.kind);
   musMsg("mlmsg",l.kind+" přehrávač je načtený, spusť ho tlačítkem play.");
 }
 document.getElementById("mfab").onclick=function(){musOpen(!document.getElementById("mpan").classList.contains("open"))};
