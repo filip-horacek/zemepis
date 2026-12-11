@@ -95,7 +95,7 @@ input.ans:focus{outline:none;border-color:var(--accent)}
 .surfsc.danger{box-shadow:inset 0 0 0 3px var(--bad)}
 .waves{position:absolute;left:0;right:0;bottom:0;height:46px;background-repeat:repeat-x;background-size:100px 46px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='46'%3E%3Cpath d='M0 22Q25 2 50 22T100 22V46H0Z' fill='%23fff' fill-opacity='.5'/%3E%3C/svg%3E");animation:wv 2s linear infinite}
 @keyframes wv{to{background-position:-100px 0}}
-.surfer,.shark{position:absolute;bottom:20px;font-size:40px;line-height:1}
+.surfer,.shark{position:absolute;bottom:14px;font-size:40px;line-height:1}
 .surfer{left:70%;animation:bob .7s ease-in-out infinite alternate}
 .shark{transition:left .12s linear;transform:scaleX(-1)}
 @keyframes bob{from{transform:translateY(0) rotate(-5deg)}to{transform:translateY(-6px) rotate(5deg)}}
@@ -109,6 +109,20 @@ input.ans:focus{outline:none;border-color:var(--accent)}
 .lb li{display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-bottom:1px solid var(--line)}
 .lb li.me{font-weight:700;background:rgba(80,160,255,.14);border-radius:8px}
 .nickin{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.shopi{border:1px solid var(--line);border-radius:14px;padding:12px 8px;text-align:center;background:var(--card,transparent)}
+.shopi .e{font-size:34px;line-height:1.1}
+.shopi small{display:block;opacity:.8;margin:2px 0 8px}
+.shopi.sel{box-shadow:inset 0 0 0 2px var(--ok)}
+.shopi button{width:100%}
+.avprev{display:flex;justify-content:center;margin:6px 0}
+.shopi .av{display:flex;justify-content:center;margin-bottom:4px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit}
+.tabs button.on{background:var(--ok);color:#fff;border-color:var(--ok)}
+.surfer svg{display:block}
+.lb svg{vertical-align:middle;margin-right:4px}
+.coinb{display:inline-block;padding:4px 10px;border-radius:99px;border:1px solid var(--line);font-weight:650}
 .credit{margin:28px auto 36px;text-align:center;color:var(--muted);font-size:.85rem}
 .credit .sup{font-size:.72rem;margin-top:4px;opacity:.85;line-height:1.5}
 .draft{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
@@ -638,13 +652,55 @@ function profile(){
 }
 /* ================= SURF (hra) ================= */
 var SF={topic:"all",mode:"choice"},G=null;
-var SBD=[];
+var SBD=[],WAL={coins:0,equip:{},revives:0,owned:[]},SHOP=[],SHOPTAB="hat";
+var SHOP0=[["c_blue","Modrá","color",10],["c_green","Zelená","color",10],["c_pink","Růžová","color",10],["c_purple","Fialová","color",15],["c_red","Červená","color",15],["h_cap","Kšiltovka","hat",25],["h_beanie","Čepice","hat",30],["h_party","Party klobouk","hat",40],["h_cowboy","Kovboj","hat",60],["h_top","Cylindr","hat",90],["h_crown","Koruna","hat",150],["f_glasses","Brýle","face",25],["f_sun","Sluneční brýle","face",30],["f_mustache","Knír","face",20],["f_goggles","Plavecké brýle","face",45],["s_red","Červené tričko","shirt",15],["s_stripes","Pruhované","shirt",25],["s_hawaii","Havajská košile","shirt",40],["s_wetsuit","Neopren","shirt",55],["s_gold","Zlatý dres","shirt",200],["b_red","Červené prkno","board",20],["b_rainbow","Duhové prkno","board",60],["b_fire","Ohnivé prkno","board",100],["b_gold","Zlaté prkno","board",250],["revive","Druhá šance","revive",15]].map(function(a){return {id:a[0],name:a[1],kind:a[2],price:a[3]}});
+var AVCOL={c_blue:"#5aa9ff",c_green:"#5fd08a",c_pink:"#ff8fc4",c_purple:"#a98bff",c_red:"#ff6b6b"};
+function avatarSvg(eq,px){
+  eq=eq||{};var skin=AVCOL[eq.color]||"#ffd166",o='';
+  o+='<defs><linearGradient id="avrb" x1="0" x2="1"><stop offset="0" stop-color="#ff5a5a"/><stop offset=".25" stop-color="#ffd23f"/><stop offset=".5" stop-color="#5fd08a"/><stop offset=".75" stop-color="#5aa9ff"/><stop offset="1" stop-color="#a98bff"/></linearGradient><linearGradient id="avfire" x1="0" x2="1"><stop offset="0" stop-color="#ffd23f"/><stop offset="1" stop-color="#ff3b1f"/></linearGradient></defs>';
+  var bf={b_red:"#ff5a5a",b_rainbow:"url(#avrb)",b_fire:"url(#avfire)",b_gold:"#f5c542"}[eq.board]||"#f4f1ea";
+  o+='<rect x="6" y="88" width="88" height="9" rx="4.5" fill="'+bf+'" stroke="#00000033"/>';
+  var sh=eq.shirt;
+  var sf={s_red:"#ff6b6b",s_stripes:"#ffffff",s_hawaii:"#3fc1c9",s_wetsuit:"#2b2f3a",s_gold:"#f5c542"}[sh]||"#e8eef7";
+  o+='<circle cx="25" cy="70" r="6" fill="'+skin+'"/><circle cx="75" cy="70" r="6" fill="'+skin+'"/>';
+  o+='<rect x="29" y="56" width="42" height="34" rx="14" fill="'+sf+'" stroke="#00000022"/>';
+  if(sh==="s_stripes")o+='<rect x="29" y="64" width="42" height="5" fill="#5aa9ff"/><rect x="29" y="74" width="42" height="5" fill="#5aa9ff"/><rect x="29" y="84" width="42" height="4" fill="#5aa9ff"/>';
+  if(sh==="s_hawaii")o+='<circle cx="40" cy="66" r="3" fill="#ff8fc4"/><circle cx="58" cy="72" r="3" fill="#ffd23f"/><circle cx="44" cy="80" r="3" fill="#ffd23f"/><circle cx="62" cy="62" r="2.5" fill="#ff8fc4"/>';
+  if(sh==="s_wetsuit")o+='<rect x="47" y="56" width="6" height="34" fill="#35d0e0"/>';
+  if(sh==="s_gold")o+='<path d="M36 60 Q40 74 36 86" stroke="#fff6" stroke-width="3" fill="none"/>';
+  o+='<circle cx="50" cy="36" r="24" fill="'+skin+'" stroke="#00000022"/>';
+  o+='<circle cx="40" cy="35" r="3.4" fill="#222"/><circle cx="60" cy="35" r="3.4" fill="#222"/><path d="M40 46 Q50 54 60 46" stroke="#222" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
+  var f=eq.face;
+  if(f==="f_glasses")o+='<circle cx="40" cy="35" r="8" fill="#ffffff55" stroke="#333" stroke-width="2.4"/><circle cx="60" cy="35" r="8" fill="#ffffff55" stroke="#333" stroke-width="2.4"/><path d="M48 35 H52" stroke="#333" stroke-width="2.4"/>';
+  if(f==="f_sun")o+='<rect x="30" y="29" width="18" height="11" rx="4.5" fill="#111"/><rect x="52" y="29" width="18" height="11" rx="4.5" fill="#111"/><rect x="47" y="31" width="6" height="2.4" fill="#111"/>';
+  if(f==="f_mustache")o+='<path d="M37 47 Q44 41 50 45 Q56 41 63 47 Q56 51 50 48 Q44 51 37 47Z" fill="#5b3a1e"/>';
+  if(f==="f_goggles")o+='<rect x="26" y="31" width="48" height="4" fill="#222"/><circle cx="40" cy="35" r="8" fill="#7fd6ff" stroke="#222" stroke-width="2.6"/><circle cx="60" cy="35" r="8" fill="#7fd6ff" stroke="#222" stroke-width="2.6"/>';
+  var h=eq.hat;
+  if(h==="h_cap")o+='<path d="M27 30 Q50 4 73 30 Z" fill="#ff5a5a"/><rect x="50" y="27" width="32" height="6" rx="3" fill="#d94343"/>';
+  if(h==="h_beanie")o+='<path d="M26 30 Q26 6 50 6 Q74 6 74 30 Z" fill="#5aa9ff"/><rect x="25" y="25" width="50" height="8" rx="4" fill="#3b82e0"/><circle cx="50" cy="5" r="5" fill="#fff"/>';
+  if(h==="h_party")o+='<path d="M50 -2 L33 26 L67 26 Z" fill="#a98bff"/><circle cx="44" cy="16" r="2.4" fill="#ffd23f"/><circle cx="55" cy="12" r="2.4" fill="#ff8fc4"/><circle cx="52" cy="21" r="2.4" fill="#5fd08a"/><circle cx="50" cy="-1" r="4" fill="#ffd23f"/>';
+  if(h==="h_cowboy")o+='<ellipse cx="50" cy="26" rx="38" ry="6" fill="#b5834a"/><path d="M33 26 Q33 4 50 4 Q67 4 67 26 Z" fill="#c9954f"/><rect x="33" y="19" width="34" height="4" fill="#7a4f22"/>';
+  if(h==="h_top")o+='<rect x="34" y="0" width="32" height="27" rx="2" fill="#222"/><rect x="25" y="25" width="50" height="5" rx="2.5" fill="#222"/><rect x="34" y="19" width="32" height="5" fill="#d94343"/>';
+  if(h==="h_crown")o+='<path d="M29 24 L33 5 L41 16 L50 3 L59 16 L67 5 L71 24 Z" fill="#f5c542" stroke="#d9a800" stroke-width="1.5"/><circle cx="50" cy="19" r="2.6" fill="#d94343"/><circle cx="38" cy="20" r="2" fill="#5aa9ff"/><circle cx="62" cy="20" r="2" fill="#5fd08a"/>';
+  return '<svg viewBox="0 -6 100 106" width="'+px+'" height="'+Math.round(px*1.06)+'" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'+o+'</svg>';
+}
+function fmtC(n){return (Math.round(Number(n)*10)/10).toString().replace(".",",")}
+function setWal(r){if(r&&!r.error&&r.data){var d=r.data;WAL={coins:Number(d.coins)||0,equip:d.equip||{},revives:d.revives||0,owned:d.owned||[]};return true}return false}
+function loadWallet(){
+  if(!SB||!USER)return Promise.resolve();
+  return Promise.resolve().then(function(){return SB.rpc("wallet_get")}).then(function(r){
+    setWal(r);
+    return Promise.resolve(SB.from("shop_items").select("id,name,kind,price").order("price",{ascending:true}));
+  }).then(function(r){SHOP=(r&&!r.error&&r.data&&r.data.length)?r.data:SHOP0}).catch(function(){SHOP=SHOP0});
+}
 function lsGet(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(x){return d}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(x){}}
 function ownRows(){return SBD.filter(function(r){return USER&&r.user_id===USER.id})}
 function surfBest(t){
   var b=0,loc=lsGet("zem_surf_best",{});
   Object.keys(loc).forEach(function(k){if((t==="*"||k===t)&&loc[k]>b)b=loc[k]});
+  var pv=lsGet("zem_surf_priv",{});
+  Object.keys(pv).forEach(function(k){if((t==="*"||k===t)&&pv[k]>b)b=pv[k]});
   ownRows().forEach(function(r){if((t==="*"||r.topic===t)&&r.score>b)b=r.score});
   return b;
 }
@@ -655,7 +711,7 @@ function surfNick(){
 }
 function loadBoard(){
   if(!SB)return Promise.resolve();
-  return Promise.resolve(SB.from("surf_board").select("user_id,topic,nick,score").order("score",{ascending:false}).limit(1000)).then(function(r){
+  return Promise.resolve(SB.from("surf_board").select("user_id,topic,nick,score,equip").order("score",{ascending:false}).limit(1000)).then(function(r){
     SBD=(r&&!r.error&&r.data)?r.data:[];
     ownRows().forEach(function(x){if(x.nick!==surfNick())surfPush(x.topic,x.score)});
     var loc=lsGet("zem_surf_best",{});
@@ -663,21 +719,21 @@ function loadBoard(){
       var mine=ownRows().filter(function(x){return x.topic===t})[0];
       if(loc[t]>0&&(!mine||mine.score<loc[t]))surfPush(t,loc[t]);
     });
-  }).catch(function(){});
+  }).catch(function(){}).then(loadWallet);
 }
 function surfPush(t,score){
   if(!SB||!USER)return;
   var nick=surfNick();
   var mine=ownRows().filter(function(x){return x.topic===t})[0];
-  if(mine){mine.score=score;mine.nick=nick}else SBD.push({user_id:USER.id,topic:t,nick:nick,score:score});
-  Promise.resolve(SB.from("surf_board").upsert({topic:t,nick:nick,score:score},{onConflict:"user_id,topic"})).then(function(){},function(){});
+  if(mine){mine.score=score;mine.nick=nick;mine.equip=WAL.equip}else SBD.push({user_id:USER.id,topic:t,nick:nick,score:score,equip:WAL.equip});
+  Promise.resolve(SB.from("surf_board").upsert({topic:t,nick:nick,score:score,equip:WAL.equip},{onConflict:"user_id,topic"})).then(function(){},function(){});
 }
 function surfBoardHtml(t,n){
   var rows=SBD.filter(function(r){return r.topic===t}).sort(function(a,b){return b.score-a.score}).slice(0,n);
   if(!rows.length)return '<p class="note">Žebříček je zatím prázdný. Buď první!</p>';
   return '<ol class="lb">'+rows.map(function(r,i){
     var me=USER&&r.user_id===USER.id,m=["🥇","🥈","🥉"][i]||(i+1)+".";
-    return '<li'+(me?' class="me"':'')+'><span>'+m+' '+esc(r.nick)+'</span><span>'+r.score+' m</span></li>';
+    return '<li'+(me?' class="me"':'')+'><span>'+m+' '+avatarSvg(r.equip,22)+esc(r.nick)+'</span><span>'+r.score+' m</span></li>';
   }).join("")+'</ol>';
 }
 function surfMenu(){
@@ -688,20 +744,55 @@ function surfMenu(){
   h+='<div class="panel"><div class="row"><span class="l">Co</span>'+chips("topic",[["all","Vše dohromady"],["mapc","Města"],["mapr","Řeky"],["mapm","Pohoří"]],SF.topic)+'</div>';
   h+='<div class="row"><span class="l">Odpovědi</span>'+chips("mode",[["choice","Výběr ze 4"],["type","Psaní"]],SF.mode)+'</div>';
   h+='<p class="note">'+(rec?'🏆 Tvůj rekord v této hře: <b>'+rec+' m</b>':'V této hře zatím nemáš rekord.')+(SF.mode==="type"?' Při psaní nevadí diakritika ani velká písmena a za správnou odpověď máš větší náskok.':'')+'</p></div>';
-  h+='<p class="note">V žebříčku hraješ jako: <b>'+esc(surfNick())+'</b></p>';
-  h+='<div class="stack"><button class="btn" id="go">🏄 Surfovat!</button></div>';
+  h+='<p class="note">V žebříčku hraješ jako: <b>'+esc(surfNick())+'</b></p><div class="avprev">'+avatarSvg(WAL.equip,84)+'</div>';
+  h+='<p><span class="coinb">🪙 '+fmtC(WAL.coins)+'</span> <span class="coinb">🛟 '+WAL.revives+'</span></p>';
+  h+='<div class="stack"><button class="btn" id="go">🏄 Surfovat!</button><button class="btn ghost" id="shop">🛍️ Obchod</button></div>';
   h+='<h2>🏆 Žebříček – '+({all:"vše dohromady",mapc:"města",mapr:"řeky",mapm:"pohoří"})[SF.topic]+'</h2>'+surfBoardHtml(SF.topic,10);
   app.innerHTML=h;
   document.getElementById("back").onclick=home;
   document.getElementById("go").onclick=surfStart;
+  document.getElementById("shop").onclick=surfShop;
   Array.prototype.forEach.call(app.querySelectorAll("[data-k]"),function(b){b.onclick=function(){SF[b.getAttribute("data-k")]=b.getAttribute("data-v");surfMenu()}});
+}
+function surfShop(msg){
+  var items=SHOP.length?SHOP:SHOP0;
+  var TABS=[["hat","Čepice"],["face","Obličej"],["shirt","Trička"],["color","Barva"],["board","Prkna"],["revive","Vylepšení"]];
+  var h='<div class="top"><button class="back" id="back">← Zpět</button></div><h1>🛍️ Obchod</h1><p><span class="coinb">🪙 '+fmtC(WAL.coins)+'</span> <span class="coinb">🛟 '+WAL.revives+'</span></p><div class="avprev">'+avatarSvg(WAL.equip,110)+'</div>';
+  if(typeof msg==="string"&&msg)h+='<div class="fb bad">'+esc(msg)+'</div>';
+  h+='<div class="tabs">'+TABS.map(function(t){return '<button data-tab="'+t[0]+'"'+(SHOPTAB===t[0]?' class="on"':'')+'>'+t[1]+'</button>'}).join("")+'</div><div class="shop">';
+  items.filter(function(i){return i.kind===SHOPTAB}).forEach(function(i){
+    if(i.kind==="revive"){
+      h+='<div class="shopi"><div class="e">🛟</div><b>'+esc(i.name)+'</b><small>'+fmtC(i.price)+' 🪙 · máš '+WAL.revives+'</small><button class="btn" data-buy="'+esc(i.id)+'">Koupit</button></div>';return;
+    }
+    var own=WAL.owned.indexOf(i.id)>=0,on=WAL.equip[i.kind]===i.id,pv={};
+    Object.keys(WAL.equip).forEach(function(k){pv[k]=WAL.equip[k]});pv[i.kind]=i.id;
+    h+='<div class="shopi'+(on?' sel':'')+'"><div class="av">'+avatarSvg(pv,70)+'</div><b>'+esc(i.name)+'</b><small>'+(own?'máš':fmtC(i.price)+' 🪙')+'</small>'+
+      (own?'<button class="btn ghost" data-use="'+esc(i.kind)+'|'+(on?'':esc(i.id))+'">'+(on?'Sundat':'Nasadit')+'</button>':'<button class="btn" data-buy="'+esc(i.id)+'">Koupit</button>')+'</div>';
+  });
+  h+='</div><p class="note">Za každý metr v Surfu dostaneš 0,1 coinu. Druhá šance tě zachrání před žralokem, ale takový výsledek se nepočítá do žebříčku. Dobíjení coinů za peníze připravujeme.</p>';
+  app.innerHTML=h;
+  document.getElementById("back").onclick=surfMenu;
+  Array.prototype.forEach.call(app.querySelectorAll("[data-tab]"),function(b){b.onclick=function(){SHOPTAB=b.getAttribute("data-tab");surfShop("")}});
+  Array.prototype.forEach.call(app.querySelectorAll("[data-buy]"),function(b){b.onclick=function(){
+    Promise.resolve(SB.rpc("buy_item",{p_id:b.getAttribute("data-buy")})).then(function(r){
+      var em=(r&&r.error&&r.error.message)||"";
+      if(setWal(r))surfShop("");else surfShop(/malo/.test(em)?"Nemáš dost coinů.":/uz mas/.test(em)?"Tohle už máš.":"Nákup se nepovedl, zkus to znovu.");
+    },function(){surfShop("Nákup se nepovedl, zkus to znovu.")});
+  }});
+  Array.prototype.forEach.call(app.querySelectorAll("[data-use]"),function(b){b.onclick=function(){
+    var pr=b.getAttribute("data-use").split("|");
+    Promise.resolve(SB.rpc("set_equip",{p_slot:pr[0],p_id:pr[1]||""})).then(function(r){
+      if(setWal(r))ownRows().forEach(function(x){surfPush(x.topic,x.score)});
+      surfShop("");
+    },function(){surfShop("Změna se nepovedla.")});
+  }});
 }
 function surfStart(){
   S.cont=CONTS.cz;S.scope="all";S.sel={};
   var cats=SF.topic==="all"?["mapc","mapr","mapm"]:[SF.topic];
   G={cats:cats,decks:{},gap:70,dist:0,correct:0,wrong:0,level:1,lv:0,paused:false,alive:true,locked:false,last:performance.now(),missed:[],cur:null,raf:0};
   app.innerHTML='<div class="game"><div class="top"><button class="back" id="gx" aria-label="Ukončit">✕</button><div class="ghud" style="flex:1"><span id="gd">0 m</span><span id="gl">Úroveň 1</span><span id="gb"></span></div></div>'+
-    '<div class="surfsc" id="gsc"><div class="shark" id="gk">🦈</div><div class="surfer" id="gs">🏄</div><div class="waves" id="gw"></div></div>'+
+    '<div class="surfsc" id="gsc"><div class="shark" id="gk">🦈</div><div class="surfer" id="gs">'+avatarSvg(WAL.equip,54)+'</div><div class="waves" id="gw"></div></div>'+
     '<div class="gapbar"><i id="gg"></i></div><div id="gq"></div></div>';
   document.getElementById("gx").onclick=function(){surfFinish(false)};
   surfNext();
@@ -743,7 +834,7 @@ function surfAnswer(val,btn){
     var mp=document.getElementById("mp");if(mp)mp.innerHTML=mapSvg(cur.map,true);
     var fb=document.getElementById("gfb");if(fb)fb.innerHTML='<div class="fb bad">Správně je: '+esc(cur.ans)+'</div>';
     G.paused=true;
-    if(G.gap<=0){surfDraw();surfFinish(true);return}
+    if(G.gap<=0){surfDraw();surfDeath();return}
     setTimeout(function(){if(G&&G.alive){G.paused=false;G.last=performance.now();surfNext()}},1500);
   }
 }
@@ -752,7 +843,7 @@ function surfTick(now){
   var dt=Math.min(0.25,Math.max(0,(now-G.last)/1000));G.last=now;
   if(!G.paused){G.gap-=(2.6+0.4*G.level)*dt;G.dist+=(5+1.2*G.level)*dt}
   surfDraw();
-  if(G.gap<=0){surfFinish(true);return}
+  if(G.gap<=0){surfDeath();return}
   G.raf=requestAnimationFrame(surfTick);
 }
 function surfDraw(){
@@ -765,17 +856,43 @@ function surfDraw(){
   if((el=document.getElementById("gsc")))el.classList.toggle("danger",g<30);
   if(G.lv!==G.level&&(el=document.getElementById("gw"))){G.lv=G.level;el.style.animationDuration=Math.max(0.35,2/(1+G.level*0.3))+"s"}
 }
+function surfDeath(){
+  if(!G)return;
+  if(WAL.revives>0&&SB&&USER){
+    cancelAnimationFrame(G.raf);G.paused=true;G.locked=true;
+    var q=document.getElementById("gq");
+    if(q)q.innerHTML='<div class="fb bad" style="text-align:center">🦈 Žralok tě dohnal!</div><p style="text-align:center">Použít 🛟 Druhou šanci? (máš '+WAL.revives+')<br><small>Výsledek se pak nezapíše do žebříčku.</small></p><div class="stack"><button class="btn" id="rv">🛟 Pokračovat</button><button class="btn ghost" id="rx">Konec</button></div>';
+    var g=G;
+    document.getElementById("rx").onclick=function(){if(G===g)surfFinish(true)};
+    document.getElementById("rv").onclick=function(){
+      if(G!==g)return;
+      Promise.resolve(SB.rpc("use_revive")).then(function(r){
+        if(G!==g)return;
+        if(setWal(r)){g.revived=true;g.gap=55;g.paused=false;g.locked=false;g.last=performance.now();surfNext();g.raf=requestAnimationFrame(surfTick)}
+        else surfFinish(true);
+      },function(){if(G===g)surfFinish(true)});
+    };
+    return;
+  }
+  surfFinish(true);
+}
 function surfFinish(show){
   if(!G)return;
   G.alive=false;cancelAnimationFrame(G.raf);
   var dist=Math.round(G.dist),prev=surfBest(SF.topic),rec=dist>prev,g=G;
+  var earned=Math.round(Math.min(dist,3000))/10;
   if(dist>0&&rec){
-    var loc=lsGet("zem_surf_best",{});loc[SF.topic]=dist;lsSet("zem_surf_best",loc);
-    surfPush(SF.topic,dist);
+    if(g.revived){var pv=lsGet("zem_surf_priv",{});pv[SF.topic]=dist;lsSet("zem_surf_priv",pv)}
+    else{var loc=lsGet("zem_surf_best",{});loc[SF.topic]=dist;lsSet("zem_surf_best",loc);surfPush(SF.topic,dist)}
+  }
+  if(dist>0&&SB&&USER){
+    WAL.coins=Math.round((WAL.coins+earned)*10)/10;
+    Promise.resolve().then(function(){return SB.rpc("earn_coins",{m:dist})}).then(function(r){setWal(r)},function(){});
   }
   if(!show){G=null;surfMenu();return}
   var sc=document.getElementById("gsc");if(sc){sc.classList.add("danger");var s_=document.getElementById("gs");if(s_)s_.textContent="💥"}
   var h='<div class="top"><button class="back" id="back">← Nastavení</button></div><div class="big">🦈 Žralok tě dostal!</div><p class="sub" style="text-align:center">Doplaval jsi <b>'+dist+' m</b> · správně '+g.correct+' · chybně '+g.wrong+'</p>';
+  h+='<p style="text-align:center"><span class="coinb">🪙 +'+fmtC(earned)+'</span>'+(g.revived?' <span class="coinb">🛟 s druhou šancí – mimo žebříček</span>':'')+'</p>';
   h+=rec&&dist>0?'<div class="fb ok" style="text-align:center">🏆 Nový rekord!'+(prev?' (předtím '+prev+' m)':'')+'</div>':'<p class="note" style="text-align:center">'+(prev?'Tvůj rekord: '+prev+' m':'')+'</p>';
   if(g.missed.length)h+='<h2>Na tohle si dej pozor</h2><ul class="mist">'+g.missed.slice(0,10).map(function(m){return '<li>'+esc(m.p)+'<br><small>Správně: <b>'+esc(m.ans)+'</b>'+(m.info?' · '+esc(m.info):'')+'</small></li>'}).join("")+'</ul>';
   h+='<h2>🏆 Žebříček</h2>'+surfBoardHtml(SF.topic,5);
