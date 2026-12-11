@@ -106,13 +106,14 @@ input.ans:focus{outline:none;border-color:var(--accent)}
 .game .mapbox svg{max-height:32vh}
 .game .q{font-size:1.1rem;margin:8px 0}
 .credit{margin:28px auto 36px;text-align:center;color:var(--muted);font-size:.85rem}
+.credit .sup{font-size:.72rem;margin-top:4px;opacity:.85;line-height:1.5}
 .draft{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <main id="app"></main>
-<footer class="credit">Zakladatel aplikace: <b>Filip Horáček</b></footer>
+<footer class="credit">Zakladatel aplikace: <b>Filip Horáček</b><div class="sup">Krištof Němec · podporovatel<br>Tomáš Teplý · podporovatel</div></footer>
 <button class="mfab" id="mfab" aria-label="Hudba">🎵</button>
 <section class="mpan" id="mpan" aria-hidden="true"></section>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
