@@ -105,6 +105,10 @@ input.ans:focus{outline:none;border-color:var(--accent)}
 .opts.g2{grid-template-columns:1fr 1fr}
 .game .mapbox svg{max-height:32vh}
 .game .q{font-size:1.1rem;margin:8px 0}
+.lb{list-style:none;padding:0;margin:0 0 12px}
+.lb li{display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-bottom:1px solid var(--line)}
+.lb li.me{font-weight:700;background:rgba(80,160,255,.14);border-radius:8px}
+.nickin{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit}
 .credit{margin:28px auto 36px;text-align:center;color:var(--muted);font-size:.85rem}
 .credit .sup{font-size:.72rem;margin-top:4px;opacity:.85;line-height:1.5}
 .draft{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
@@ -586,10 +590,9 @@ function pwScreen(recovery){
 function loadResults(){
   return Promise.resolve(SB.from("results").select("cont,scope,score,total,created_at").order("created_at",{ascending:false}).limit(1000)).then(function(r){
     var rows=(r&&!r.error&&r.data)?r.data:[];
-    surfRes=rows.filter(function(x){return x.cont==="surf"});
     allRes=rows.filter(function(x){return x.cont!=="surf"});
     recompute();
-  }).catch(function(){});
+  }).catch(function(){}).then(loadBoard);
 }
 function recompute(){
   stats={};best={};
@@ -635,7 +638,43 @@ function profile(){
 }
 /* ================= SURF (hra) ================= */
 var SF={topic:"all",mode:"choice"},G=null;
-function surfBest(t){var b=0;surfRes.forEach(function(x){if((t==="*"||x.scope===t)&&x.score>b)b=x.score});return b}
+var SBD=[];
+function lsGet(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(x){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(x){}}
+function ownRows(){return SBD.filter(function(r){return USER&&r.user_id===USER.id})}
+function surfBest(t){
+  var b=0,loc=lsGet("zem_surf_best",{});
+  Object.keys(loc).forEach(function(k){if((t==="*"||k===t)&&loc[k]>b)b=loc[k]});
+  ownRows().forEach(function(r){if((t==="*"||r.topic===t)&&r.score>b)b=r.score});
+  return b;
+}
+function surfNick(){return String(lsGet("zem_surf_nick","")||"").slice(0,20)}
+function loadBoard(){
+  if(!SB)return Promise.resolve();
+  return Promise.resolve(SB.from("surf_board").select("user_id,topic,nick,score").order("score",{ascending:false}).limit(1000)).then(function(r){
+    SBD=(r&&!r.error&&r.data)?r.data:[];
+    var loc=lsGet("zem_surf_best",{});
+    Object.keys(loc).forEach(function(t){
+      var mine=ownRows().filter(function(x){return x.topic===t})[0];
+      if(loc[t]>0&&(!mine||mine.score<loc[t]))surfPush(t,loc[t]);
+    });
+  }).catch(function(){});
+}
+function surfPush(t,score){
+  if(!SB||!USER)return;
+  var nick=surfNick()||"Hráč";
+  var mine=ownRows().filter(function(x){return x.topic===t})[0];
+  if(mine){mine.score=score;mine.nick=nick}else SBD.push({user_id:USER.id,topic:t,nick:nick,score:score});
+  Promise.resolve(SB.from("surf_board").upsert({topic:t,nick:nick,score:score},{onConflict:"user_id,topic"})).then(function(){},function(){});
+}
+function surfBoardHtml(t,n){
+  var rows=SBD.filter(function(r){return r.topic===t}).sort(function(a,b){return b.score-a.score}).slice(0,n);
+  if(!rows.length)return '<p class="note">Žebříček je zatím prázdný. Buď první!</p>';
+  return '<ol class="lb">'+rows.map(function(r,i){
+    var me=USER&&r.user_id===USER.id,m=["🥇","🥈","🥉"][i]||(i+1)+".";
+    return '<li'+(me?' class="me"':'')+'><span>'+m+' '+esc(r.nick)+'</span><span>'+r.score+' m</span></li>';
+  }).join("")+'</ol>';
+}
 function surfMenu(){
   if(G){G.alive=false;cancelAnimationFrame(G.raf);G=null}
   S.cont=null;
@@ -644,11 +683,14 @@ function surfMenu(){
   h+='<div class="panel"><div class="row"><span class="l">Co</span>'+chips("topic",[["all","Vše dohromady"],["mapc","Města"],["mapr","Řeky"],["mapm","Pohoří"]],SF.topic)+'</div>';
   h+='<div class="row"><span class="l">Odpovědi</span>'+chips("mode",[["choice","Výběr ze 4"],["type","Psaní"]],SF.mode)+'</div>';
   h+='<p class="note">'+(rec?'🏆 Tvůj rekord v této hře: <b>'+rec+' m</b>':'V této hře zatím nemáš rekord.')+(SF.mode==="type"?' Při psaní nevadí diakritika ani velká písmena a za správnou odpověď máš větší náskok.':'')+'</p></div>';
+  h+='<div class="panel"><div class="row"><span class="l">Přezdívka v žebříčku</span></div><input class="nickin" id="nick" maxlength="20" placeholder="Např. Kuba" value="'+esc(surfNick())+'"></div>';
   h+='<div class="stack"><button class="btn" id="go">🏄 Surfovat!</button></div>';
+  h+='<h2>🏆 Žebříček – '+({all:"vše dohromady",mapc:"města",mapr:"řeky",mapm:"pohoří"})[SF.topic]+'</h2>'+surfBoardHtml(SF.topic,10);
   app.innerHTML=h;
-  document.getElementById("back").onclick=home;
-  document.getElementById("go").onclick=surfStart;
-  Array.prototype.forEach.call(app.querySelectorAll("[data-k]"),function(b){b.onclick=function(){SF[b.getAttribute("data-k")]=b.getAttribute("data-v");surfMenu()}});
+  var saveNick=function(){var n=document.getElementById("nick");if(n)lsSet("zem_surf_nick",n.value.trim().slice(0,20))};
+  document.getElementById("back").onclick=function(){saveNick();home()};
+  document.getElementById("go").onclick=function(){saveNick();surfStart()};
+  Array.prototype.forEach.call(app.querySelectorAll("[data-k]"),function(b){b.onclick=function(){saveNick();SF[b.getAttribute("data-k")]=b.getAttribute("data-v");surfMenu()}});
 }
 function surfStart(){
   S.cont=CONTS.cz;S.scope="all";S.sel={};
@@ -723,15 +765,16 @@ function surfFinish(show){
   if(!G)return;
   G.alive=false;cancelAnimationFrame(G.raf);
   var dist=Math.round(G.dist),prev=surfBest(SF.topic),rec=dist>prev,g=G;
-  if(dist>0){
-    surfRes.unshift({cont:"surf",scope:SF.topic,score:dist,total:g.correct,created_at:new Date().toISOString()});
-    if(SB&&USER)Promise.resolve(SB.from("results").insert({cont:"surf",scope:SF.topic,topics:"",mode:SF.mode,score:dist,total:g.correct})).then(function(){},function(){});
+  if(dist>0&&rec){
+    var loc=lsGet("zem_surf_best",{});loc[SF.topic]=dist;lsSet("zem_surf_best",loc);
+    surfPush(SF.topic,dist);
   }
   if(!show){G=null;surfMenu();return}
   var sc=document.getElementById("gsc");if(sc){sc.classList.add("danger");var s_=document.getElementById("gs");if(s_)s_.textContent="💥"}
   var h='<div class="top"><button class="back" id="back">← Nastavení</button></div><div class="big">🦈 Žralok tě dostal!</div><p class="sub" style="text-align:center">Doplaval jsi <b>'+dist+' m</b> · správně '+g.correct+' · chybně '+g.wrong+'</p>';
   h+=rec&&dist>0?'<div class="fb ok" style="text-align:center">🏆 Nový rekord!'+(prev?' (předtím '+prev+' m)':'')+'</div>':'<p class="note" style="text-align:center">'+(prev?'Tvůj rekord: '+prev+' m':'')+'</p>';
   if(g.missed.length)h+='<h2>Na tohle si dej pozor</h2><ul class="mist">'+g.missed.slice(0,10).map(function(m){return '<li>'+esc(m.p)+'<br><small>Správně: <b>'+esc(m.ans)+'</b>'+(m.info?' · '+esc(m.info):'')+'</small></li>'}).join("")+'</ul>';
+  h+='<h2>🏆 Žebříček</h2>'+surfBoardHtml(SF.topic,5);
   h+='<div class="stack"><button class="btn" id="again">🏄 Znovu</button><button class="btn ghost" id="menu">Domů</button></div>';
   setTimeout(function(){
     if(G!==g)return;
