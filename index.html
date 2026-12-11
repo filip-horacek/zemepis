@@ -62,12 +62,14 @@ input.ans:focus{outline:none;border-color:var(--accent)}
 .note{color:var(--muted);font-size:.85rem;margin:6px 0 0}
 .auth{max-width:420px;margin:24px auto}
 .auth form{margin-top:10px}
+.credit{margin:28px auto 36px;text-align:center;color:var(--muted);font-size:.85rem}
 .draft{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <main id="app"></main>
+<footer class="credit">Zakladatel aplikace: <b>Filip Horáček</b></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script>
@@ -153,7 +155,7 @@ var ORDER=["eu","am","as","cz"];
 /* ================= STAV ================= */
 var app=document.getElementById("app");
 var S={cont:null,scope:"all",sel:{},topics:{},mode:"choice",n:10,dir:"f",queue:[],i:0,score:0,wrong:[],cur:null,locked:false,done:false};
-var best={},recent=[];
+var best={},recent=[],stats={},allRes=[];
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
 function cs(a,b){return a.localeCompare(b,"cs")}
@@ -161,11 +163,11 @@ function cs(a,b){return a.localeCompare(b,"cs")}
 /* ================= DOMOV ================= */
 function home(){
   S.cont=null;
-  var h='<div class="top"><span class="cnt" style="flex:1;overflow:hidden;text-overflow:ellipsis">👤 '+esc(userName())+'</span><button class="back" id="pw">Změnit heslo</button><button class="back" id="out">Odhlásit</button></div><h1>🌍 Zeměpis</h1><p class="sub">Vyber, co chceš procvičovat.</p><div class="grid">';
+  var h='<div class="top"><button class="back" id="prof" style="flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis">👤 '+esc(userName())+' · Můj profil</button><button class="back" id="out">Odhlásit</button></div><h1>🌍 Zeměpis</h1><p class="sub">'+overallLine()+'</p><div class="grid">';
   ORDER.forEach(function(id){
     var C=CONTS[id];
     var sub=C.countries.length?C.countries.length+" států":"řeky, pohoří, kraje";
-    h+='<button class="cont" data-id="'+id+'"><span class="ic">'+C.icon+'</span><b>'+esc(C.title)+'</b><small>'+sub+'</small>'+(best[id]!=null?'<span class="best">Nejlepší: '+best[id]+' %</span>':'')+'</button>';
+    h+='<button class="cont" data-id="'+id+'"><span class="ic">'+C.icon+'</span><b>'+esc(C.title)+'</b><small>'+sub+'</small>'+(stats[id]?'<span class="best">Průměr: '+pctOf(stats[id])+' % · '+stats[id].games+' '+kol(stats[id].games)+'</span>':'<span class="best" style="color:var(--muted)">Zatím nic neprocvičeno</span>')+'</button>';
   });
   h+='</div>';
   if(recent.length){
@@ -177,7 +179,7 @@ function home(){
   app.innerHTML=h;
   Array.prototype.forEach.call(app.querySelectorAll(".cont"),function(b){b.onclick=function(){openCont(b.getAttribute("data-id"))}});
   document.getElementById("out").onclick=function(){S.cont=null;S.queue=[];S.cur=null;SB.auth.signOut()};
-  document.getElementById("pw").onclick=function(){pwScreen(false)};
+  document.getElementById("prof").onclick=profile;
 }
 function openCont(id){
   S.cont=CONTS[id];S.scope=S.cont.countries.length?"all":"all";S.sel={};
@@ -483,22 +485,52 @@ function pwScreen(recovery){
   };
 }
 function loadResults(){
-  return Promise.resolve(SB.from("results").select("cont,scope,score,total,created_at").order("created_at",{ascending:false}).limit(100)).then(function(r){
-    best={};recent=[];
-    if(!r||r.error||!r.data)return;
-    recent=r.data.slice(0,8);
-    r.data.forEach(function(x){
-      if(x.scope==="all"&&x.total>=10){var p=Math.round(x.score/x.total*100);if(best[x.cont]==null||p>best[x.cont])best[x.cont]=p}
-    });
+  return Promise.resolve(SB.from("results").select("cont,scope,score,total,created_at").order("created_at",{ascending:false}).limit(1000)).then(function(r){
+    allRes=(r&&!r.error&&r.data)?r.data:[];
+    recompute();
   }).catch(function(){});
 }
+function recompute(){
+  stats={};best={};
+  allRes.forEach(function(x){
+    var s=stats[x.cont]||(stats[x.cont]={games:0,score:0,total:0});
+    s.games++;s.score+=x.score;s.total+=x.total;
+    if(x.total>=10){var p=Math.round(x.score/x.total*100);if(best[x.cont]==null||p>best[x.cont])best[x.cont]=p}
+  });
+  recent=allRes.slice(0,8);
+}
+function pctOf(s){return s.total?Math.round(s.score/s.total*100):0}
+function kol(n){return n===1?"kolo":(n>=2&&n<=4?"kola":"kol")}
+function overall(){var t={games:0,score:0,total:0};Object.keys(stats).forEach(function(k){t.games+=stats[k].games;t.score+=stats[k].score;t.total+=stats[k].total});return t}
+function overallLine(){var t=overall();return t.games?"Celkem správně "+pctOf(t)+" % ("+t.score+" z "+t.total+" odpovědí).":"Vyber, co chceš procvičovat."}
 function saveResult(total,pct){
   if(!SB||!USER||S.redo)return;
   var topics=Object.keys(S.topics).filter(function(t){return S.topics[t]}).join(",");
-  if(S.scope==="all"&&total>=10&&(best[S.cont.id]==null||pct>best[S.cont.id]))best[S.cont.id]=pct;
-  recent.unshift({cont:S.cont.id,scope:S.scope,score:S.score,total:total,created_at:new Date().toISOString()});
-  recent=recent.slice(0,8);
+  allRes.unshift({cont:S.cont.id,scope:S.scope,score:S.score,total:total,created_at:new Date().toISOString()});recompute();
   Promise.resolve(SB.from("results").insert({cont:S.cont.id,scope:S.scope,topics:topics,mode:S.mode,score:S.score,total:total})).then(function(){},function(){});
+}
+function profile(){
+  var t=overall();
+  var h='<div class="top"><button class="back" id="back">← Zpět</button></div><h1>👤 Můj profil</h1><p class="sub">'+esc(userName())+(USER&&USER.email&&userName()!==USER.email?' · '+esc(USER.email):'')+'</p>';
+  if(!t.games){h+='<div class="panel"><p>Zatím nemáš žádné dokončené kolo. Procvičuj a tady se objeví tvoje statistiky.</p></div>'}
+  else{
+    h+='<div class="panel"><div class="big" style="margin:0">'+pctOf(t)+' %</div><p class="sub" style="text-align:center">celková úspěšnost · '+t.score+' správně z '+t.total+' odpovědí</p></div>';
+    var bestAll=null;allRes.forEach(function(x){if(x.total>=10){var p=Math.round(x.score/x.total*100);if(bestAll==null||p>bestAll)bestAll=p}});
+    h+='<div class="cards"><div class="kc"><p><b>Odehraná kola</b></p><h3>'+t.games+'</h3></div><div class="kc"><p><b>Zodpovězeno otázek</b></p><h3>'+t.total+'</h3></div><div class="kc"><p><b>Nejlepší kolo</b> (od 10 otázek)</p><h3>'+(bestAll==null?"–":bestAll+" %")+'</h3></div></div>';
+    h+='<h2>Podle oblasti</h2><div class="panel">';
+    ORDER.forEach(function(id){
+      var s=stats[id],C=CONTS[id];
+      h+='<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>'+C.icon+' '+esc(C.title)+'</span><span>'+(s?'<b>'+pctOf(s)+' %</b> <small style="color:var(--muted)">'+s.games+' '+kol(s.games)+'</small>':'<small style="color:var(--muted)">zatím nic</small>')+'</span></div><div class="bar" style="margin-top:4px"><i style="width:'+(s?pctOf(s):0)+'%"></i></div></div>';
+    });
+    h+='</div>';
+    h+='<h2>Poslední kola</h2><ul class="mist">'+allRes.slice(0,15).map(function(x){var C=CONTS[x.cont];return '<li>'+esc(C?C.title:x.cont)+(x.scope==="pick"?' (výběr)':'')+' – <b>'+Math.round(x.score/x.total*100)+' %</b> <small>'+x.score+'/'+x.total+' · '+new Date(x.created_at).toLocaleDateString("cs-CZ")+'</small></li>'}).join("")+'</ul>';
+    h+='<p class="note">Úspěšnost je podíl správných odpovědí ze všech tvých odpovědí (počítá se posledních 1000 kol). Procvičování chyb se do statistik nepočítá.</p>';
+  }
+  h+='<div class="stack"><button class="btn ghost" id="pwb">Změnit heslo</button><button class="btn ghost" id="outb">Odhlásit</button></div>';
+  app.innerHTML=h;
+  document.getElementById("back").onclick=home;
+  document.getElementById("pwb").onclick=function(){pwScreen(false)};
+  document.getElementById("outb").onclick=function(){S.cont=null;S.queue=[];S.cur=null;SB.auth.signOut()};
 }
 function boot(){
   var cfg=window.ZEM_CONFIG;
