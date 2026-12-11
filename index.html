@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zeměpis – procvičování</title>
+<meta name="claude:search" content="Zeměpisná procvičovačka v češtině. Vybereš kontinent (Evropa, Amerika, Asie) nebo Česko, pak celý kontinent, oblast nebo jednotlivé země a témata: hlavní města, jazyky, měny, řeky, pohoří. Odpovídáš výběrem ze čtyř možností nebo psaním, na konci vidíš skóre a chyby. Jsou tu i přehledné karty zemí k učení. Vzhled jako jednoduchý kvíz na mobilu i počítači.">
+<style>
+:root{--bg:#f6f3ea;--card:#fffdf7;--ink:#1f2a24;--muted:#6b7468;--line:#e2dccb;--accent:#2f7d5b;--accent-ink:#fff;--ok:#2e8b57;--okbg:#e3f4ea;--bad:#c0392b;--badbg:#fbe6e3}
+@media (prefers-color-scheme:dark){:root{--bg:#151a17;--card:#1e2521;--ink:#eef2ee;--muted:#9aa89c;--line:#2e3832;--accent:#4fb283;--accent-ink:#0c1a13;--ok:#5bc58a;--okbg:#18362a;--bad:#ef7b6e;--badbg:#3b1f1b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.6rem;margin:8px 0 2px}
+h2{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:22px 0 8px}
+.sub{color:var(--muted);margin:0 0 6px}
+button{font:inherit;color:inherit;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:14px}
+.cont{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;text-align:left;display:flex;flex-direction:column;gap:4px;min-height:130px}
+.cont:hover,.cont:focus-visible{border-color:var(--accent);outline:none}
+.cont .ic{font-size:2.2rem;line-height:1}
+.cont b{font-size:1.15rem}.cont small{color:var(--muted)}
+.cont .best{margin-top:auto;font-size:.8rem;color:var(--accent);font-weight:600}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+.row>span.l{color:var(--muted);min-width:72px;font-size:.9rem}
+.chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 14px}
+.chip[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.chip:disabled{opacity:.4;cursor:default}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:260px;overflow:auto}
+.pill{border:1px solid var(--line);background:transparent;border-radius:8px;padding:4px 10px;font-size:.92rem}
+.pill[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:12px;padding:13px 18px;font-weight:600;width:100%}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:default}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.back{background:none;border:0;color:var(--muted);padding:4px 8px 4px 0}
+.bar{flex:1;height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
+.cnt{color:var(--muted);font-size:.9rem;white-space:nowrap}
+.q{font-size:1.35rem;font-weight:650;margin:18px 0 16px;line-height:1.3}
+.opts{display:grid;gap:10px}
+.opt{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:14px;text-align:left;font-size:1.05rem}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt.ok{background:var(--okbg);border-color:var(--ok)}
+.opt.bad{background:var(--badbg);border-color:var(--bad)}
+.opt:disabled{cursor:default}
+input.ans{width:100%;font:inherit;font-size:1.1rem;padding:13px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+input.ans:focus{outline:none;border-color:var(--accent)}
+.fb{margin:14px 0 6px;padding:12px 14px;border-radius:12px;font-weight:600}
+.fb.ok{background:var(--okbg);color:var(--ok)}.fb.bad{background:var(--badbg);color:var(--bad)}
+.info{color:var(--muted);font-size:.92rem;margin:4px 2px 0}
+.stack{display:grid;gap:10px;margin-top:14px}
+.big{font-size:3rem;font-weight:750;text-align:center;margin:10px 0 0}
+.mist{margin:8px 0 0;padding:0;list-style:none}
+.mist li{padding:8px 0;border-top:1px solid var(--line)}
+.mist small{color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-top:10px}
+.kc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.kc h3{margin:0 0 6px;font-size:1.05rem}
+.kc p{margin:3px 0;font-size:.93rem}.kc p b{color:var(--muted);font-weight:600}
+.note{color:var(--muted);font-size:.85rem;margin:6px 0 0}
+.auth{max-width:420px;margin:24px auto}
+.auth form{margin-top:10px}
+.draft{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+"use strict";
+/* ================= DATA ================= */
+// stát: "název|další název;hl. město|další;jazyky,oddělené,čárkou;měna|další;číslo oblasti"
+var EU_REG=["Západní Evropa","Severní Evropa","Střední Evropa","Jižní Evropa","Jihovýchodní Evropa","Východní Evropa"];
+var EU_C=[
+"Belgie;Brusel;nizozemština,francouzština,němčina;euro;0","Francie;Paříž;francouzština;euro;0","Irsko;Dublin;irština,angličtina;euro;0","Lucembursko;Lucemburk;lucemburština,francouzština,němčina;euro;0","Monako;Monako;francouzština;euro;0","Nizozemsko;Amsterdam;nizozemština;euro;0","Spojené království|Velká Británie;Londýn;angličtina;libra šterlinků;0",
+"Dánsko;Kodaň;dánština;dánská koruna;1","Estonsko;Tallinn;estonština;euro;1","Finsko;Helsinky;finština,švédština;euro;1","Island;Reykjavík;islandština;islandská koruna;1","Litva;Vilnius;litevština;euro;1","Lotyšsko;Riga;lotyština;euro;1","Norsko;Oslo;norština;norská koruna;1","Švédsko;Stockholm;švédština;švédská koruna;1",
+"Česko|Česká republika;Praha;čeština;česká koruna;2","Německo;Berlín;němčina;euro;2","Polsko;Varšava;polština;zlotý;2","Rakousko;Vídeň;němčina;euro;2","Slovensko;Bratislava;slovenština;euro;2","Švýcarsko;Bern;němčina,francouzština,italština,rétorománština;švýcarský frank;2","Lichtenštejnsko;Vaduz;němčina;švýcarský frank;2","Maďarsko;Budapešť;maďarština;forint;2","Slovinsko;Lublaň;slovinština;euro;2",
+"Andorra;Andorra la Vella;katalánština;euro;3","Itálie;Řím;italština;euro;3","Malta;Valletta;maltština,angličtina;euro;3","Portugalsko;Lisabon;portugalština;euro;3","San Marino;San Marino;italština;euro;3","Španělsko;Madrid;španělština;euro;3","Vatikán;Vatikán;italština,latina;euro;3","Řecko;Atény;řečtina;euro;3",
+"Albánie;Tirana;albánština;lek;4","Bosna a Hercegovina;Sarajevo;bosenština,chorvatština,srbština;konvertibilní marka;4","Bulharsko;Sofie;bulharština;euro;4","Černá Hora;Podgorica;černohorština;euro;4","Chorvatsko;Záhřeb;chorvatština;euro;4","Kosovo;Priština;albánština,srbština;euro;4","Rumunsko;Bukurešť;rumunština;rumunský leu;4","Srbsko;Bělehrad;srbština;srbský dinár;4","Severní Makedonie|Makedonie;Skopje;makedonština;makedonský denár;4",
+"Bělorusko;Minsk;běloruština,ruština;běloruský rubl;5","Moldavsko;Kišiněv;rumunština;moldavský leu;5","Rusko;Moskva;ruština;ruský rubl;5","Ukrajina;Kyjev;ukrajinština;hřivna;5"];
+var EU_RIV=[
+"Dunaj;Černé moře;Německo,Rakousko,Slovensko,Maďarsko,Chorvatsko,Srbsko,Rumunsko,Bulharsko,Ukrajina,Moldavsko","Rýn;Severní moře;Švýcarsko,Lichtenštejnsko,Rakousko,Německo,Francie,Nizozemsko","Labe;Severní moře;Česko,Německo","Odra;Baltské moře;Česko,Polsko,Německo","Visla;Baltské moře;Polsko","Volha;Kaspické moře;Rusko","Seina;Lamanšský průliv;Francie","Loira;Atlantský oceán;Francie","Rhôna;Středozemní moře;Švýcarsko,Francie","Pád;Jaderské moře;Itálie","Tiber;Tyrhénské moře;Itálie","Ebro;Středozemní moře;Španělsko","Tejo;Atlantský oceán;Španělsko,Portugalsko","Temže;Severní moře;Spojené království","Dněpr;Černé moře;Rusko,Bělorusko,Ukrajina","Don;Azovské moře;Rusko","Něman;Baltské moře;Bělorusko,Litva,Rusko","Garonna;Atlantský oceán;Španělsko,Francie","Duero;Atlantský oceán;Španělsko,Portugalsko","Guadalquivir;Atlantský oceán;Španělsko","Shannon;Atlantský oceán;Irsko","Neva;Finský záliv;Rusko","Mosela;Rýn;Francie,Lucembursko,Německo","Mohan;Rýn;Německo","Inn;Dunaj;Švýcarsko,Rakousko,Německo","Sáva;Dunaj;Slovinsko,Chorvatsko,Bosna a Hercegovina,Srbsko","Tisa;Dunaj;Ukrajina,Rumunsko,Maďarsko,Srbsko","Vardar;Egejské moře;Severní Makedonie,Řecko","Marica;Egejské moře;Bulharsko,Řecko"];
+var EU_MNT=[
+"Alpy;Mont Blanc;Francie,Itálie,Švýcarsko,Rakousko,Německo,Slovinsko,Lichtenštejnsko","Pyreneje;Aneto;Španělsko,Francie,Andorra","Apeniny;Corno Grande;Itálie","Karpaty;Gerlachovský štít;Slovensko,Polsko,Ukrajina,Rumunsko,Maďarsko,Česko,Srbsko","Kavkaz;Elbrus;Rusko","Ural;Narodnaja;Rusko","Skandinávské pohoří;Galdhøpiggen;Norsko,Švédsko","Rila;Musala;Bulharsko","Olymp;Mytikas;Řecko","Sierra Nevada;Mulhacén;Španělsko"];
+
+var AM_REG=["Severní Amerika","Střední Amerika","Karibik","Jižní Amerika"];
+var AM_C=[
+"USA|Spojené státy americké|Spojené státy;Washington, D.C.|Washington|Washington DC;angličtina;americký dolar;0","Kanada;Ottawa;angličtina,francouzština;kanadský dolar;0","Mexiko;Ciudad de México|Mexico City|Mexiko;španělština;mexické peso;0",
+"Belize;Belmopan;angličtina;belizský dolar;1","Guatemala;Guatemala;španělština;quetzal;1","Honduras;Tegucigalpa;španělština;lempira;1","Salvador;San Salvador;španělština;americký dolar;1","Nikaragua;Managua;španělština;córdoba;1","Kostarika;San José;španělština;kolón;1","Panama;Panama;španělština;balboa|americký dolar;1",
+"Kuba;Havana;španělština;kubánské peso;2","Jamajka;Kingston;angličtina;jamajský dolar;2","Haiti;Port-au-Prince;francouzština,haitská kreolština;gourde;2","Dominikánská republika;Santo Domingo;španělština;dominikánské peso;2","Bahamy;Nassau;angličtina;bahamský dolar;2","Barbados;Bridgetown;angličtina;barbadoský dolar;2",
+"Argentina;Buenos Aires;španělština;argentinské peso;3","Bolívie;Sucre|La Paz;španělština,kečuánština,ajmarština;boliviano;3","Brazílie;Brasília;portugalština;real;3","Chile;Santiago;španělština;chilské peso;3","Ekvádor;Quito;španělština;americký dolar;3","Guyana;Georgetown;angličtina;guyanský dolar;3","Kolumbie;Bogotá;španělština;kolumbijské peso;3","Paraguay;Asunción;španělština,guaraní;guaraní;3","Peru;Lima;španělština,kečuánština;sol;3","Surinam;Paramaribo;nizozemština;surinamský dolar;3","Uruguay;Montevideo;španělština;uruguayské peso;3","Venezuela;Caracas;španělština;bolívar;3"];
+var AM_RIV=[
+"Amazonka;Atlantský oceán;Peru,Kolumbie,Brazílie","Orinoko;Atlantský oceán;Venezuela,Kolumbie","Paraná;Atlantský oceán;Brazílie,Paraguay,Argentina","Paraguay (řeka);Paraná;Paraguay,Brazílie,Argentina,Bolívie","Uruguay (řeka);Záliv La Plata;Argentina,Uruguay,Brazílie","São Francisco;Atlantský oceán;Brazílie","Magdalena;Karibské moře;Kolumbie","Mississippi;Mexický záliv;USA","Missouri;Mississippi;USA","Ohio;Mississippi;USA","Rio Grande;Mexický záliv;USA,Mexiko","Colorado;Kalifornský záliv;USA,Mexiko","Columbia;Tichý oceán;Kanada,USA","Yukon;Beringovo moře;Kanada,USA","Mackenzie;Severní ledový oceán;Kanada","Svatý Vavřinec;Atlantský oceán;Kanada,USA","Hudson;Atlantský oceán;USA"];
+var AM_MNT=[
+"Andy;Aconcagua;Argentina,Chile,Bolívie,Peru,Ekvádor,Kolumbie,Venezuela","Kordillery (Severní Amerika);Denali;USA,Kanada,Mexiko","Skalnaté hory;Mount Elbert;USA,Kanada","Appalačské pohoří;Mount Mitchell;USA"];
+
+var AS_REG=["Jihozápadní Asie","Střední Asie","Jižní Asie","Východní Asie","Jihovýchodní Asie"];
+var AS_C=[
+"Arménie;Jerevan;arménština;dram;0","Ázerbájdžán;Baku;ázerbájdžánština;ázerbájdžánský manat;0","Bahrajn;Manáma;arabština;bahrajnský dinár;0","Gruzie;Tbilisi;gruzínština;lari;0","Irák;Bagdád;arabština,kurdština;irácký dinár;0","Írán;Teherán;perština;íránský rijál;0","Izrael;Jeruzalém;hebrejština,arabština;nový šekel;0","Jemen;Saná;arabština;jemenský rijál;0","Jordánsko;Ammán;arabština;jordánský dinár;0","Katar;Dauhá;arabština;katarský rijál;0","Kuvajt;Kuvajt;arabština;kuvajtský dinár;0","Kypr;Nikósie;řečtina,turečtina;euro;0","Libanon;Bejrút;arabština;libanonská libra;0","Omán;Maskat;arabština;ománský rijál;0","Saúdská Arábie;Rijád;arabština;saúdský rijál;0","Spojené arabské emiráty|SAE;Abú Zabí;arabština;dirham;0","Sýrie;Damašek;arabština;syrská libra;0","Turecko;Ankara;turečtina;turecká lira;0",
+"Kazachstán;Astana;kazaština,ruština;tenge;1","Kyrgyzstán;Biškek;kyrgyzština,ruština;som;1","Tádžikistán;Dušanbe;tádžičtina;somoni;1","Turkmenistán;Ašchabad|Ašgabat;turkmenština;turkmenský manat;1","Uzbekistán;Taškent;uzbečtina;uzbecký sum;1",
+"Afghánistán;Kábul;paštština,dárí;afghání;2","Bangladéš;Dháka;bengálština;taka;2","Bhútán;Thimbú;dzongkha;ngultrum;2","Indie;Dillí|Nové Dillí;hindština,angličtina;indická rupie;2","Maledivy;Malé;dhivehi;maledivská rupie;2","Nepál;Káthmándú;nepálština;nepálská rupie;2","Pákistán;Islámábád;urdština,angličtina;pákistánská rupie;2","Šrí Lanka;Šrí Džajavardanapura Kotte|Kotte|Colombo|Kolombo;sinhálština,tamilština;srílanská rupie;2",
+"Čína;Peking;čínština;jüan|renminbi|čínský jüan|žen-min-pi;3","Japonsko;Tokio;japonština;jen;3","Jižní Korea;Soul;korejština;jihokorejský won;3","Severní Korea;Pchjongjang;korejština;severokorejský won;3","Mongolsko;Ulánbátar;mongolština;tugrik;3",
+"Brunej;Bandar Seri Begawan;malajština;brunejský dolar;4","Filipíny;Manila;filipínština,angličtina;filipínské peso;4","Indonésie;Jakarta;indonéština;indonéská rupie;4","Kambodža;Phnompenh;khmerština;riel;4","Laos;Vientiane;laoština;kip;4","Malajsie;Kuala Lumpur;malajština;ringgit;4","Myanmar;Neipyijto;barmština;kyat;4","Singapur;Singapur;angličtina,malajština,čínština,tamilština;singapurský dolar;4","Thajsko;Bangkok;thajština;baht;4","Východní Timor;Dili;tetumština,portugalština;americký dolar;4","Vietnam;Hanoj;vietnamština;dong;4"];
+var AS_RIV=[
+"Jang-c'-ťiang;Východočínské moře;Čína","Chuang-che (Žlutá řeka);Bohajský záliv;Čína","Mekong;Jihočínské moře;Čína,Myanmar,Laos,Thajsko,Kambodža,Vietnam","Ganga;Bengálský záliv;Indie,Bangladéš","Brahmaputra;Bengálský záliv;Čína,Indie,Bangladéš","Indus;Arabské moře;Čína,Indie,Pákistán","Eufrat;Perský záliv;Turecko,Sýrie,Irák","Tigris;Perský záliv;Turecko,Irák","Ob;Karské moře;Rusko","Jenisej;Karské moře;Rusko","Lena;Moře Laptěvů;Rusko","Amur;Ochotské moře;Rusko,Čína","Syrdarja;Aralské jezero;Kyrgyzstán,Uzbekistán,Tádžikistán,Kazachstán","Amudarja;Aralské jezero;Tádžikistán,Afghánistán,Turkmenistán,Uzbekistán","Iravádí;Andamanské moře;Myanmar","Čao Phraya;Thajský záliv;Thajsko","Jordán;Mrtvé moře;Izrael,Jordánsko,Sýrie,Libanon","Kura;Kaspické moře;Turecko,Gruzie,Ázerbájdžán"];
+var AS_MNT=[
+"Himálaj;Mount Everest;Nepál,Čína,Indie,Bhútán,Pákistán","Karákoram;K2;Pákistán,Čína","Hindúkuš;Tiričmír;Pákistán,Afghánistán","Ťan-šan;Pik Pobědy;Kyrgyzstán,Kazachstán,Čína","Altaj;Bělucha;Rusko,Kazachstán,Mongolsko,Čína","Pamír;Pik Ismoila Somoniho;Tádžikistán","Elburs;Damávand;Írán","Zagros;Zard Kuh;Írán","Arménská vysočina;Ararat;Turecko,Arménie"];
+
+var CZ_RIV=["Vltava;Labe","Berounka;Vltava","Sázava;Vltava","Lužnice;Vltava","Otava;Vltava","Ohře;Labe","Jizera;Labe","Orlice;Labe","Metuje;Labe","Svratka;Dyje","Dyje;Morava","Morava;Dunaj","Bečva;Morava","Opava;Odra","Ostravice;Odra","Úhlava;Berounka","Mže;Berounka","Labe;Severní moře","Odra;Baltské moře"];
+var CZ_MNT=["Krkonoše;Sněžka","Hrubý Jeseník;Praděd","Šumava;Plechý","Krušné hory;Klínovec","Orlické hory;Velká Deštná","Beskydy;Lysá hora","Brdy;Tok","Český les;Čerchov","Jizerské hory;Smrk","Žďárské vrchy;Devět skal","Doupovské hory;Hradiště","Blanský les;Kleť","České středohoří;Milešovka","Lužické hory;Luž","Českomoravská vrchovina;Javořice","Drahanská vrchovina;Skalky","Hostýnské vrchy;Kelčský Javorník"];
+var CZ_KR=["Jihočeský kraj;České Budějovice","Plzeňský kraj;Plzeň","Karlovarský kraj;Karlovy Vary","Ústecký kraj;Ústí nad Labem","Liberecký kraj;Liberec","Královéhradecký kraj;Hradec Králové","Pardubický kraj;Pardubice","Kraj Vysočina;Jihlava","Jihomoravský kraj;Brno","Olomoucký kraj;Olomouc","Zlínský kraj;Zlín","Moravskoslezský kraj;Ostrava"];
+
+var TOPICS={cap:"Hlavní města",lang:"Jazyky",cur:"Měny",riv:"Řeky",mnt:"Pohoří",kr:"Kraje a krajská města"};
+
+/* ================= PŘÍPRAVA DAT ================= */
+function uniq(a){return a.filter(function(x,i){return a.indexOf(x)===i})}
+function norm(s){return String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]/g,"")}
+function parseCountry(s){
+  var f=s.split(";"),n=f[0].split("|"),c=f[1].split("|"),m=f[3].split("|");
+  var ma=m.slice(1),mm=m[0];
+  var w=mm.split(" ");if(w.length===2)ma.push(w[1]+" "+w[0]);
+  return {n:n[0],na:n.slice(1),c:c[0],ca:c.slice(1),l:f[2].split(","),m:mm,ma:ma,r:+f[4]};
+}
+function parsePair(s){var f=s.split(";");return {a:f[0],b:f[1],t:f[2]?f[2].split(","):[]}}
+function mkCont(id,title,icon,reg,cs,rv,mt){
+  var C={id:id,title:title,icon:icon,reg:reg,countries:cs.map(parseCountry),riv:rv.map(parsePair),mnt:mt.map(parsePair),topics:["cap","lang","cur","riv","mnt"]};
+  C.pCap=uniq(C.countries.map(function(x){return x.c}));
+  C.pCou=C.countries.map(function(x){return x.n});
+  C.pLang=uniq([].concat.apply([],C.countries.map(function(x){return x.l})));
+  C.pCur=uniq(C.countries.map(function(x){return x.m}));
+  C.pRiv=uniq(C.riv.map(function(x){return x.b}));
+  C.pPeak=uniq(C.mnt.map(function(x){return x.b}));
+  C.pRange=C.mnt.map(function(x){return x.a});
+  return C;
+}
+var CONTS={
+ eu:mkCont("eu","Evropa","🏰",EU_REG,EU_C,EU_RIV,EU_MNT),
+ am:mkCont("am","Amerika","🌎",AM_REG,AM_C,AM_RIV,AM_MNT),
+ as:mkCont("as","Asie","🏯",AS_REG,AS_C,AS_RIV,AS_MNT),
+ cz:{id:"cz",title:"Česko",icon:"🇨🇿",reg:[],countries:[],topics:["riv","mnt","kr"],
+  riv:CZ_RIV.map(parsePair),mnt:CZ_MNT.map(parsePair),kr:CZ_KR.map(parsePair)}
+};
+(function(){var C=CONTS.cz;
+  C.pRiv=uniq(C.riv.map(function(x){return x.b}));C.pPeak=uniq(C.mnt.map(function(x){return x.b}));
+  C.pRange=C.mnt.map(function(x){return x.a});C.pKr=C.kr.map(function(x){return x.a});C.pKrC=C.kr.map(function(x){return x.b});
+})();
+var ORDER=["eu","am","as","cz"];
+
+/* ================= STAV ================= */
+var app=document.getElementById("app");
+var S={cont:null,scope:"all",sel:{},topics:{},mode:"choice",n:10,dir:"f",queue:[],i:0,score:0,wrong:[],cur:null,locked:false,done:false};
+var best={},recent=[];
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function cs(a,b){return a.localeCompare(b,"cs")}
+
+/* ================= DOMOV ================= */
+function home(){
+  S.cont=null;
+  var h='<div class="top"><span class="cnt" style="flex:1;overflow:hidden;text-overflow:ellipsis">👤 '+esc(userName())+'</span><button class="back" id="pw">Změnit heslo</button><button class="back" id="out">Odhlásit</button></div><h1>🌍 Zeměpis</h1><p class="sub">Vyber, co chceš procvičovat.</p><div class="grid">';
+  ORDER.forEach(function(id){
+    var C=CONTS[id];
+    var sub=C.countries.length?C.countries.length+" států":"řeky, pohoří, kraje";
+    h+='<button class="cont" data-id="'+id+'"><span class="ic">'+C.icon+'</span><b>'+esc(C.title)+'</b><small>'+sub+'</small>'+(best[id]!=null?'<span class="best">Nejlepší: '+best[id]+' %</span>':'')+'</button>';
+  });
+  h+='</div>';
+  if(recent.length){
+    h+='<h2>Moje poslední výsledky</h2><ul class="mist">'+recent.map(function(x){
+      var C=CONTS[x.cont];
+      return '<li>'+esc(C?C.title:x.cont)+(x.scope==="pick"?' (výběr)':'')+' – <b>'+Math.round(x.score/x.total*100)+' %</b> <small>'+x.score+'/'+x.total+' · '+new Date(x.created_at).toLocaleDateString("cs-CZ")+'</small></li>';
+    }).join("")+'</ul>';
+  }
+  app.innerHTML=h;
+  Array.prototype.forEach.call(app.querySelectorAll(".cont"),function(b){b.onclick=function(){openCont(b.getAttribute("data-id"))}});
+  document.getElementById("out").onclick=function(){S.cont=null;S.queue=[];S.cur=null;SB.auth.signOut()};
+  document.getElementById("pw").onclick=function(){pwScreen(false)};
+}
+function openCont(id){
+  S.cont=CONTS[id];S.scope=S.cont.countries.length?"all":"all";S.sel={};
+  S.topics={};
+  var def=S.cont.countries.length?["cap","lang","cur","riv","mnt"]:S.cont.topics;
+  def.forEach(function(t){S.topics[t]=true});
+  S.dir="f";
+  setup();
+}
+
+/* ================= VÝBĚR ================= */
+function selCountries(){
+  var C=S.cont;
+  if(S.scope==="all")return C.countries;
+  return C.countries.filter(function(c){return S.sel[c.n]});
+}
+function related(list,cts){
+  if(S.scope==="all"||!S.cont.countries.length)return list;
+  var names=cts.map(function(c){return c.n});
+  return list.filter(function(r){return r.t.some(function(t){return names.indexOf(t)>=0})});
+}
+function pickItems(){
+  var C=S.cont,out=[],cts=selCountries();
+  Object.keys(S.topics).forEach(function(t){
+    if(!S.topics[t])return;
+    if(t==="cap"||t==="lang"||t==="cur")cts.forEach(function(c){out.push({k:t,cn:c})});
+    else if(t==="riv")related(C.riv,cts).forEach(function(r){out.push({k:"riv",r:r})});
+    else if(t==="mnt")related(C.mnt,cts).forEach(function(r){out.push({k:"mnt",r:r})});
+    else if(t==="kr")C.kr.forEach(function(r){out.push({k:"kr",r:r})});
+  });
+  return out;
+}
+function topicCount(t){
+  var C=S.cont,cts=selCountries();
+  if(t==="cap"||t==="lang"||t==="cur")return cts.length;
+  if(t==="riv")return related(C.riv,cts).length;
+  if(t==="mnt")return related(C.mnt,cts).length;
+  if(t==="kr")return C.kr.length;
+  return 0;
+}
+function chips(k,opts,val){
+  return opts.map(function(o){return '<button class="chip" data-k="'+k+'" data-v="'+o[0]+'" aria-pressed="'+(String(val)===String(o[0]))+'">'+esc(o[1])+'</button>'}).join("");
+}
+function setup(){
+  var C=S.cont,hasC=C.countries.length>0;
+  var h='<div class="top"><button class="back" id="back">← Zpět</button></div><h1>'+C.icon+' '+esc(C.title)+'</h1>';
+  if(hasC){
+    h+='<div class="panel"><div class="row"><span class="l">Kde</span>'+
+       '<button class="chip" id="sAll" aria-pressed="'+(S.scope==="all")+'">Celá '+esc(C.title===("Evropa")?"Evropa":C.title)+'</button>'+
+       '<button class="chip" id="sPick" aria-pressed="'+(S.scope==="pick")+'">Vybrat oblast / země</button></div>';
+    if(S.scope==="pick"){
+      h+='<div class="row"><span class="l">Oblasti</span>'+C.reg.map(function(r,i){
+        var cs_=C.countries.filter(function(c){return c.r===i});
+        var on=cs_.length&&cs_.every(function(c){return S.sel[c.n]});
+        return '<button class="chip" data-reg="'+i+'" aria-pressed="'+!!on+'">'+esc(r)+'</button>';
+      }).join("")+'</div>';
+      h+='<div class="pills">'+C.countries.slice().sort(function(a,b){return cs(a.n,b.n)}).map(function(c){
+        return '<button class="pill" data-c="'+esc(c.n)+'" aria-pressed="'+!!S.sel[c.n]+'">'+esc(c.n)+'</button>';
+      }).join("")+'</div>';
+      h+='<p class="note">Vybráno zemí: '+selCountries().length+'</p>';
+    }
+    h+='</div>';
+  }
+  h+='<div class="panel"><div class="row"><span class="l">Témata</span>'+C.topics.map(function(t){
+    var n=topicCount(t);
+    return '<button class="chip" data-t="'+t+'" '+(n?'':'disabled ')+'aria-pressed="'+(!!S.topics[t]&&n>0)+'">'+esc(TOPICS[t])+' ('+n+')</button>';
+  }).join("")+'</div>';
+  h+='<div class="row"><span class="l">Odpovědi</span>'+chips("mode",[["choice","Výběr ze 4"],["type","Psaní"]],S.mode)+'</div>';
+  h+='<div class="row"><span class="l">Otázek</span>'+chips("n",[[10,"10"],[20,"20"],[30,"30"],[0,"Všechny"]],S.n)+'</div>';
+  var dirTopics=["cap","mnt","kr"].filter(function(t){return S.topics[t]&&topicCount(t)>0});
+  if(dirTopics.length){
+    var lbl=hasC?[["f","Stát → město, pohoří → hora"],["r","Město → stát, hora → pohoří"],["mix","Střídat"]]:[["f","Kraj → město, pohoří → hora"],["r","Město → kraj, hora → pohoří"],["mix","Střídat"]];
+    h+='<div class="row"><span class="l">Směr</span>'+chips("dir",lbl,S.dir)+'</div>';
+  }
+  var total=pickItems().length;
+  h+='<p class="note">K dispozici: '+total+' otázek.'+(S.mode==="type"?' Při psaní nevadí diakritika ani velká písmena.':'')+'</p></div>';
+  h+='<div class="stack"><button class="btn" id="go"'+(total?'':' disabled')+'>Začít</button>';
+  if(hasC)h+='<button class="btn ghost" id="study"'+(selCountries().length?'':' disabled')+'>📖 Karty zemí (učení)</button>';
+  h+='</div>';
+  app.innerHTML=h;
+  document.getElementById("back").onclick=home;
+  document.getElementById("go").onclick=start;
+  var st=document.getElementById("study");if(st)st.onclick=study;
+  var a=document.getElementById("sAll");if(a)a.onclick=function(){S.scope="all";setup()};
+  var p=document.getElementById("sPick");if(p)p.onclick=function(){S.scope="pick";setup()};
+  Array.prototype.forEach.call(app.querySelectorAll("[data-reg]"),function(b){b.onclick=function(){
+    var i=+b.getAttribute("data-reg"),list=C.countries.filter(function(c){return c.r===i});
+    var on=list.every(function(c){return S.sel[c.n]});
+    list.forEach(function(c){S.sel[c.n]=!on});setup();}});
+  Array.prototype.forEach.call(app.querySelectorAll("[data-c]"),function(b){b.onclick=function(){var n=b.getAttribute("data-c");S.sel[n]=!S.sel[n];setup()}});
+  Array.prototype.forEach.call(app.querySelectorAll("[data-t]"),function(b){b.onclick=function(){var t=b.getAttribute("data-t");S.topics[t]=!S.topics[t];setup()}});
+  Array.prototype.forEach.call(app.querySelectorAll("[data-k]"),function(b){b.onclick=function(){
+    var k=b.getAttribute("data-k"),v=b.getAttribute("data-v");S[k]=(k==="n")?parseInt(v,10):v;setup()}});
+}
+
+/* ================= KARTY ZEMÍ ================= */
+function study(){
+  var C=S.cont,cts=selCountries().slice().sort(function(a,b){return cs(a.n,b.n)});
+  var h='<div class="top"><button class="back" id="back">← Zpět</button></div><h1>📖 Karty zemí</h1><p class="sub">'+esc(C.title)+' · '+cts.length+' zemí</p><div class="cards">';
+  cts.forEach(function(c){
+    var rv=C.riv.filter(function(r){return r.t.indexOf(c.n)>=0}).map(function(r){return r.a+" → "+r.b});
+    var mt=C.mnt.filter(function(r){return r.t.indexOf(c.n)>=0}).map(function(r){return r.a+" ("+r.b+")"});
+    h+='<div class="kc"><h3>'+esc(c.n)+'</h3><p><b>Hlavní město:</b> '+esc(c.c)+(c.ca.length&&c.n==="Bolívie"?' (sídlo vlády La Paz)':'')+'</p><p><b>Jazyk:</b> '+esc(c.l.join(", "))+'</p><p><b>Měna:</b> '+esc(c.m)+'</p><p><b>Oblast:</b> '+esc(C.reg[c.r])+'</p>';
+    if(rv.length)h+='<p><b>Řeky:</b> '+esc(rv.join("; "))+'</p>';
+    if(mt.length)h+='<p><b>Pohoří:</b> '+esc(mt.join("; "))+'</p>';
+    h+='</div>';
+  });
+  h+='</div>';
+  app.innerHTML=h;
+  document.getElementById("back").onclick=setup;
+}
+
+/* ================= KVÍZ ================= */
+function start(){
+  var items=shuffle(pickItems());
+  if(S.n>0&&items.length>S.n)items=items.slice(0,S.n);
+  S.queue=items.map(function(it){
+    var d=S.dir==="mix"?(Math.random()<.5?"f":"r"):S.dir;
+    return {it:it,d:d};
+  });
+  S.redo=false;S.i=0;S.score=0;S.wrong=[];S.done=false;
+  showQ();
+}
+function cInfo(c){return c.n+": hlavní město "+c.c+" · jazyk: "+c.l.join(", ")+" · měna: "+c.m}
+function mk(q){
+  var C=S.cont,it=q.it,f=q.d==="f",o,cn=it.cn,r=it.r;
+  if(it.k==="cap"){
+    o=f?{prompt:"Které je hlavní město státu "+cn.n+"?",ans:cn.c,alts:cn.ca,pool:C.pCap}
+       :{prompt:"Hlavní město "+cn.c+" patří kterému státu?",ans:cn.n,alts:cn.na,pool:C.pCou};
+    o.info=cInfo(cn);
+  }else if(it.k==="lang"){
+    o={prompt:"Jaký je úřední jazyk státu "+cn.n+"?",ans:cn.l[0],alts:cn.l.slice(1),pool:C.pLang,info:cInfo(cn)};
+  }else if(it.k==="cur"){
+    o={prompt:"Jaká je měna státu "+cn.n+"?",ans:cn.m,alts:cn.ma,pool:C.pCur,info:cInfo(cn)};
+  }else if(it.k==="riv"){
+    o={prompt:"Kam se vlévá řeka "+r.a+"?",ans:r.b,alts:[],pool:C.pRiv,info:r.t.length?"Řeka "+r.a+" protéká: "+r.t.join(", "):""};
+  }else if(it.k==="mnt"){
+    o=f?{prompt:"Nejvyšší hora pohoří "+r.a+"?",ans:r.b,alts:[],pool:C.pPeak}
+       :{prompt:"Hora "+r.b+" je nejvyšší v pohoří…",ans:r.a,alts:[],pool:C.pRange};
+    o.info=r.t.length?r.a+" leží v: "+r.t.join(", "):"";
+  }else{
+    o=f?{prompt:"Které je krajské město – "+r.a+"?",ans:r.b,alts:[],pool:C.pKrC,info:""}
+       :{prompt:"Město "+r.b+" je krajským městem kterého kraje?",ans:r.a,alts:[],pool:C.pKr,info:""};
+  }
+  o.alts=o.alts||[];
+  var valid=[o.ans].concat(o.alts).map(norm);
+  var pool=o.pool.filter(function(x){return valid.indexOf(norm(x))<0});
+  o.opts=shuffle([o.ans].concat(shuffle(pool).slice(0,3)));
+  o.valid=valid;o.q=q;
+  return o;
+}
+function showQ(){
+  var total=S.queue.length;
+  if(S.i>=total)return finish();
+  var cur=mk(S.queue[S.i]);S.cur=cur;S.locked=false;
+  var h='<div class="top"><button class="back" id="back">✕</button><div class="bar"><i style="width:'+Math.round(S.i/total*100)+'%"></i></div><span class="cnt">'+(S.i+1)+' / '+total+'</span></div>';
+  h+='<div class="q">'+esc(cur.prompt)+'</div>';
+  if(S.mode==="choice"){
+    h+='<div class="opts">'+cur.opts.map(function(o,i){return '<button class="opt" data-i="'+i+'">'+esc(o)+'</button>'}).join("")+'</div>';
+  }else{
+    h+='<input class="ans" id="ans" type="text" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="Napiš odpověď…"><div class="stack"><button class="btn" id="chk">Zkontrolovat</button><button class="btn ghost" id="dk">Nevím</button></div>';
+  }
+  h+='<div id="fb"></div><div id="nx"></div>';
+  app.innerHTML=h;
+  document.getElementById("back").onclick=function(){setup()};
+  if(S.mode==="choice"){
+    Array.prototype.forEach.call(app.querySelectorAll(".opt"),function(b){b.onclick=function(){grade(cur.opts[+b.getAttribute("data-i")],b)}});
+  }else{
+    var inp=document.getElementById("ans");inp.focus();
+    inp.onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();if(!S.locked)grade(inp.value)}};
+    document.getElementById("chk").onclick=function(){if(!S.locked)grade(inp.value)};
+    document.getElementById("dk").onclick=function(){if(!S.locked)grade("")};
+  }
+}
+function grade(val,btn){
+  if(S.locked)return;
+  S.locked=true;
+  var cur=S.cur;
+  var ok=norm(val)!==""&&cur.valid.indexOf(norm(val))>=0;
+  if(ok)S.score++;else S.wrong.push(cur.q);
+  var extra=cur.alts.length&&cur.q.it.k==="lang"?" (také: "+cur.alts.join(", ")+")":"";
+  if(S.mode==="choice"){
+    Array.prototype.forEach.call(app.querySelectorAll(".opt"),function(b,i){
+      b.disabled=true;
+      if(cur.opts[i]===cur.ans)b.classList.add("ok");else if(b===btn)b.classList.add("bad");
+    });
+  }else{
+    document.getElementById("ans").disabled=true;
+    document.getElementById("chk").style.display="none";document.getElementById("dk").style.display="none";
+  }
+  document.getElementById("fb").innerHTML=(ok?'<div class="fb ok">Správně!</div>':'<div class="fb bad">Správně je: '+esc(cur.ans)+'</div>')+(cur.info?'<div class="info">'+esc(cur.info)+'</div>':'');
+  var last=S.i+1>=S.queue.length;
+  document.getElementById("nx").innerHTML='<div class="stack"><button class="btn" id="next">'+(last?"Zobrazit výsledek":"Další →")+'</button></div>';
+  var nb=document.getElementById("next");nb.onclick=function(){S.i++;showQ()};nb.focus();
+}
+document.addEventListener("keydown",function(e){
+  if(!S.cont||S.done||S.mode!=="choice"||S.locked||!S.cur||!S.queue.length)return;
+  var n=parseInt(e.key,10);
+  if(n>=1&&n<=4){var b=app.querySelectorAll(".opt")[n-1];if(b)b.click()}
+});
+
+/* ================= VÝSLEDEK ================= */
+function finish(){
+  S.done=true;
+  var total=S.queue.length,pct=Math.round(S.score/total*100);
+  saveResult(total,pct);
+  var emoji=pct===100?"🏆":pct>=80?"🎉":pct>=50?"👍":"💪";
+  var h='<div class="top"><button class="back" id="back">← Nastavení</button></div><div class="big">'+emoji+' '+pct+' %</div><p class="sub" style="text-align:center">'+S.score+' z '+total+' správně</p>';
+  if(S.wrong.length){
+    h+='<h2>Chyby</h2><ul class="mist">'+S.wrong.map(function(q){var b=mk(q);return '<li>'+esc(b.prompt)+'<br><small>Správně: <b>'+esc(b.ans)+'</b>'+(b.info?' · '+esc(b.info):'')+'</small></li>'}).join("")+'</ul>';
+  }
+  h+='<div class="stack">';
+  if(S.wrong.length)h+='<button class="btn" id="redo">Procvičit chyby ('+S.wrong.length+')</button>';
+  h+='<button class="btn'+(S.wrong.length?' ghost':'')+'" id="again">Znovu</button><button class="btn ghost" id="menu">Jiné téma</button></div>';
+  app.innerHTML=h;
+  document.getElementById("back").onclick=setup;
+  document.getElementById("menu").onclick=home;
+  document.getElementById("again").onclick=start;
+  var r=document.getElementById("redo");
+  if(r)r.onclick=function(){S.redo=true;S.queue=shuffle(S.wrong);S.i=0;S.score=0;S.wrong=[];S.done=false;showQ()};
+}
+/* ================= PŘIHLÁŠENÍ (Supabase) ================= */
+var SB=null,USER=null,RECOVERY=false;
+function userName(){var m=USER&&USER.user_metadata&&USER.user_metadata.name;return m||(USER&&USER.email)||""}
+function base(){return location.origin+location.pathname}
+function msgCz(m){
+  m=String(m||"");
+  if(/Invalid login/i.test(m))return "Špatný e-mail nebo heslo.";
+  if(/not confirmed/i.test(m))return "E-mail ještě není potvrzený. Klikni na odkaz v e-mailu, který jsme ti poslali.";
+  if(/already registered/i.test(m))return "Tenhle e-mail už má účet. Zkus se přihlásit, nebo si obnov heslo.";
+  if(/at least/i.test(m))return "Heslo je příliš krátké (alespoň 8 znaků).";
+  if(/rate limit|too many|security purposes/i.test(m))return "Moc pokusů za sebou. Chvíli počkej a zkus to znovu.";
+  if(/different from the old|same password/i.test(m))return "Nové heslo musí být jiné než staré.";
+  if(/network|fetch/i.test(m))return "Nepodařilo se spojit se serverem. Zkontroluj připojení.";
+  return "Něco se nepovedlo: "+m;
+}
+function say(text,kind){var el=document.getElementById("am");if(el)el.innerHTML=text?'<div class="fb '+(kind||"bad")+'">'+esc(text)+'</div>':""}
+function authScreen(mode){
+  var title={login:"Přihlášení",register:"Vytvořit účet",forgot:"Zapomenuté heslo"}[mode];
+  var h='<div class="auth"><h1>🌍 Zeměpis</h1><p class="sub">'+title+'</p><div id="am"></div><form id="af" class="stack" novalidate>';
+  if(mode==="register")h+='<input class="ans" name="name" type="text" placeholder="Jméno nebo přezdívka (nepovinné)" autocomplete="nickname" maxlength="40">';
+  h+='<input class="ans" name="email" type="email" placeholder="E-mail" autocomplete="email" required>';
+  if(mode!=="forgot")h+='<input class="ans" name="pw" type="password" placeholder="Heslo" autocomplete="'+(mode==="login"?"current-password":"new-password")+'" required>';
+  if(mode==="register")h+='<input class="ans" name="pw2" type="password" placeholder="Heslo znovu" autocomplete="new-password" required>';
+  h+='<button class="btn" type="submit">'+(mode==="login"?"Přihlásit se":mode==="register"?"Vytvořit účet":"Poslat odkaz na obnovu hesla")+'</button></form><div class="stack">';
+  if(mode==="login")h+='<button class="btn ghost" data-m="forgot">Zapomenuté heslo</button><button class="btn ghost" data-m="register">Nemám účet – vytvořit</button>';
+  else h+='<button class="btn ghost" data-m="login">← Zpět na přihlášení</button>';
+  if(mode==="register")h+='<p class="note">Heslo musí mít alespoň 8 znaků.</p>';
+  h+='</div></div>';
+  app.innerHTML=h;
+  Array.prototype.forEach.call(app.querySelectorAll("[data-m]"),function(b){b.onclick=function(){authScreen(b.getAttribute("data-m"))}});
+  var f=document.getElementById("af"),btn=f.querySelector("button[type=submit]");
+  f.onsubmit=function(e){
+    e.preventDefault();
+    var email=f.elements.email.value.trim(),pw=f.elements.pw?f.elements.pw.value:"";
+    if(!/^\S+@\S+\.\S+$/.test(email))return say("Zadej platný e-mail.");
+    var done=function(){btn.disabled=false};
+    if(mode==="login"){
+      if(!pw)return say("Zadej heslo.");
+      btn.disabled=true;say("");
+      SB.auth.signInWithPassword({email:email,password:pw}).then(function(r){done();if(r.error)say(msgCz(r.error.message))},function(er){done();say(msgCz(er&&er.message))});
+    }else if(mode==="register"){
+      if(pw.length<8)return say("Heslo musí mít alespoň 8 znaků.");
+      if(pw!==f.elements.pw2.value)return say("Hesla se neshodují.");
+      btn.disabled=true;say("");
+      SB.auth.signUp({email:email,password:pw,options:{data:{name:f.elements.name.value.trim()},emailRedirectTo:base()}}).then(function(r){
+        done();
+        if(r.error)return say(msgCz(r.error.message));
+        if(r.data&&r.data.user&&r.data.user.identities&&r.data.user.identities.length===0)return say("Tenhle e-mail už má účet. Zkus se přihlásit, nebo si obnov heslo.");
+        if(!r.data.session)say("Poslali jsme ti potvrzovací e-mail. Klikni na odkaz v něm a pak se přihlas. (Mrkni i do spamu.)","ok");
+      },function(er){done();say(msgCz(er&&er.message))});
+    }else{
+      btn.disabled=true;say("");
+      SB.auth.resetPasswordForEmail(email,{redirectTo:base()}).then(function(r){
+        done();
+        if(r.error&&/rate limit|too many|security purposes/i.test(r.error.message))return say(msgCz(r.error.message));
+        say("Pokud tenhle e-mail má účet, poslali jsme na něj odkaz pro nastavení nového hesla. (Mrkni i do spamu.)","ok");
+      },function(er){done();say(msgCz(er&&er.message))});
+    }
+  };
+}
+function pwScreen(recovery){
+  var h='<div class="auth"><h1>🌍 Zeměpis</h1><p class="sub">'+(recovery?"Nastav si nové heslo":"Změnit heslo")+'</p><div id="am"></div><form id="pf" class="stack" novalidate><input class="ans" name="pw" type="password" placeholder="Nové heslo (alespoň 8 znaků)" autocomplete="new-password"><input class="ans" name="pw2" type="password" placeholder="Nové heslo znovu" autocomplete="new-password"><button class="btn" type="submit">Uložit nové heslo</button></form>';
+  if(!recovery)h+='<div class="stack"><button class="btn ghost" id="pb">← Zpět</button></div>';
+  h+='</div>';
+  app.innerHTML=h;
+  if(!recovery)document.getElementById("pb").onclick=home;
+  var f=document.getElementById("pf"),btn=f.querySelector("button");
+  f.onsubmit=function(e){
+    e.preventDefault();
+    var pw=f.elements.pw.value;
+    if(pw.length<8)return say("Heslo musí mít alespoň 8 znaků.");
+    if(pw!==f.elements.pw2.value)return say("Hesla se neshodují.");
+    btn.disabled=true;say("");
+    SB.auth.updateUser({password:pw}).then(function(r){
+      btn.disabled=false;
+      if(r.error)return say(msgCz(r.error.message));
+      RECOVERY=false;
+      try{history.replaceState(null,"",base())}catch(x){}
+      say("Heslo je změněné.","ok");
+      setTimeout(function(){loadResults().then(home)},900);
+    },function(er){btn.disabled=false;say(msgCz(er&&er.message))});
+  };
+}
+function loadResults(){
+  return Promise.resolve(SB.from("results").select("cont,scope,score,total,created_at").order("created_at",{ascending:false}).limit(100)).then(function(r){
+    best={};recent=[];
+    if(!r||r.error||!r.data)return;
+    recent=r.data.slice(0,8);
+    r.data.forEach(function(x){
+      if(x.scope==="all"&&x.total>=10){var p=Math.round(x.score/x.total*100);if(best[x.cont]==null||p>best[x.cont])best[x.cont]=p}
+    });
+  }).catch(function(){});
+}
+function saveResult(total,pct){
+  if(!SB||!USER||S.redo)return;
+  var topics=Object.keys(S.topics).filter(function(t){return S.topics[t]}).join(",");
+  if(S.scope==="all"&&total>=10&&(best[S.cont.id]==null||pct>best[S.cont.id]))best[S.cont.id]=pct;
+  recent.unshift({cont:S.cont.id,scope:S.scope,score:S.score,total:total,created_at:new Date().toISOString()});
+  recent=recent.slice(0,8);
+  Promise.resolve(SB.from("results").insert({cont:S.cont.id,scope:S.scope,topics:topics,mode:S.mode,score:S.score,total:total})).then(function(){},function(){});
+}
+function boot(){
+  var cfg=window.ZEM_CONFIG;
+  if(!cfg||!cfg.url||!cfg.anonKey||/VLOZ/i.test(cfg.url+cfg.anonKey)||!window.supabase){
+    app.innerHTML='<div class="auth"><h1>🌍 Zeměpis</h1><div class="fb bad">Aplikace ještě není propojená s databází. Vyplň soubor config.js (postup je v README.md).</div></div>';
+    return;
+  }
+  SB=window.supabase.createClient(cfg.url,cfg.anonKey);
+  if(/type=recovery/.test(location.hash))RECOVERY=true;
+  SB.auth.onAuthStateChange(function(ev,session){
+    var was=!!USER;USER=session?session.user:null;
+    if(ev==="PASSWORD_RECOVERY"){RECOVERY=true;setTimeout(function(){pwScreen(true)},0);return}
+    if(RECOVERY){if(USER)setTimeout(function(){pwScreen(true)},0);else if(ev==="INITIAL_SESSION"||ev==="SIGNED_OUT"){RECOVERY=false;authScreen("login")}return}
+    if(!USER){authScreen("login");return}
+    if(!was)setTimeout(function(){loadResults().then(home)},0);
+  });
+}
+boot();
+</script>
+</body>
+</html>
