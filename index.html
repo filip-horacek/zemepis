@@ -648,11 +648,16 @@ function surfBest(t){
   ownRows().forEach(function(r){if((t==="*"||r.topic===t)&&r.score>b)b=r.score});
   return b;
 }
-function surfNick(){return String(lsGet("zem_surf_nick","")||"").slice(0,20)}
+function surfNick(){
+  var m=(USER&&USER.user_metadata&&(USER.user_metadata.name||USER.user_metadata.full_name))||"";
+  if(!m&&USER&&USER.email)m=String(USER.email).split("@")[0];
+  return String(m||"Hráč").slice(0,20);
+}
 function loadBoard(){
   if(!SB)return Promise.resolve();
   return Promise.resolve(SB.from("surf_board").select("user_id,topic,nick,score").order("score",{ascending:false}).limit(1000)).then(function(r){
     SBD=(r&&!r.error&&r.data)?r.data:[];
+    ownRows().forEach(function(x){if(x.nick!==surfNick())surfPush(x.topic,x.score)});
     var loc=lsGet("zem_surf_best",{});
     Object.keys(loc).forEach(function(t){
       var mine=ownRows().filter(function(x){return x.topic===t})[0];
@@ -662,7 +667,7 @@ function loadBoard(){
 }
 function surfPush(t,score){
   if(!SB||!USER)return;
-  var nick=surfNick()||"Hráč";
+  var nick=surfNick();
   var mine=ownRows().filter(function(x){return x.topic===t})[0];
   if(mine){mine.score=score;mine.nick=nick}else SBD.push({user_id:USER.id,topic:t,nick:nick,score:score});
   Promise.resolve(SB.from("surf_board").upsert({topic:t,nick:nick,score:score},{onConflict:"user_id,topic"})).then(function(){},function(){});
@@ -683,14 +688,13 @@ function surfMenu(){
   h+='<div class="panel"><div class="row"><span class="l">Co</span>'+chips("topic",[["all","Vše dohromady"],["mapc","Města"],["mapr","Řeky"],["mapm","Pohoří"]],SF.topic)+'</div>';
   h+='<div class="row"><span class="l">Odpovědi</span>'+chips("mode",[["choice","Výběr ze 4"],["type","Psaní"]],SF.mode)+'</div>';
   h+='<p class="note">'+(rec?'🏆 Tvůj rekord v této hře: <b>'+rec+' m</b>':'V této hře zatím nemáš rekord.')+(SF.mode==="type"?' Při psaní nevadí diakritika ani velká písmena a za správnou odpověď máš větší náskok.':'')+'</p></div>';
-  h+='<div class="panel"><div class="row"><span class="l">Přezdívka v žebříčku</span></div><input class="nickin" id="nick" maxlength="20" placeholder="Např. Kuba" value="'+esc(surfNick())+'"></div>';
+  h+='<p class="note">V žebříčku hraješ jako: <b>'+esc(surfNick())+'</b></p>';
   h+='<div class="stack"><button class="btn" id="go">🏄 Surfovat!</button></div>';
   h+='<h2>🏆 Žebříček – '+({all:"vše dohromady",mapc:"města",mapr:"řeky",mapm:"pohoří"})[SF.topic]+'</h2>'+surfBoardHtml(SF.topic,10);
   app.innerHTML=h;
-  var saveNick=function(){var n=document.getElementById("nick");if(n)lsSet("zem_surf_nick",n.value.trim().slice(0,20))};
-  document.getElementById("back").onclick=function(){saveNick();home()};
-  document.getElementById("go").onclick=function(){saveNick();surfStart()};
-  Array.prototype.forEach.call(app.querySelectorAll("[data-k]"),function(b){b.onclick=function(){saveNick();SF[b.getAttribute("data-k")]=b.getAttribute("data-v");surfMenu()}});
+  document.getElementById("back").onclick=home;
+  document.getElementById("go").onclick=surfStart;
+  Array.prototype.forEach.call(app.querySelectorAll("[data-k]"),function(b){b.onclick=function(){SF[b.getAttribute("data-k")]=b.getAttribute("data-v");surfMenu()}});
 }
 function surfStart(){
   S.cont=CONTS.cz;S.scope="all";S.sel={};
