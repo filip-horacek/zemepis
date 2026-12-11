@@ -73,6 +73,21 @@ input.ans:focus{outline:none;border-color:var(--accent)}
 .mapbox .pulse{fill:var(--hl);fill-opacity:.4;transform-box:fill-box;transform-origin:center;animation:pls 1.6s ease-out infinite}
 .mapbox .lbl{font:600 30px system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:7px;stroke-linejoin:round}
 @keyframes pls{from{transform:scale(.6);opacity:.7}to{transform:scale(2.4);opacity:0}}
+.mfab{position:fixed;right:14px;bottom:14px;width:52px;height:52px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);font-size:24px;box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:60;display:none}
+.mpan{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:78vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:16px 16px 0 0;padding:14px;z-index:70;box-shadow:0 -6px 24px rgba(0,0,0,.25);transform:translateY(110%);transition:transform .2s;pointer-events:none}
+.mpan.open{transform:none;pointer-events:auto}
+.mpan h3{margin:0;font-size:1.05rem}
+.mhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.mpan input[type=text]{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.mpan .mrow{display:flex;gap:8px;margin:8px 0}
+.mpan .mrow .btn{width:auto;padding:10px 16px}
+.mres{list-style:none;margin:8px 0 0;padding:0;max-height:34vh;overflow:auto}
+.mres li button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:6px 2px}
+.mres li.on button{color:var(--accent);font-weight:600}
+.mres img{width:44px;height:44px;border-radius:6px;background:var(--line);flex:none}
+.mres small{display:block;color:var(--muted);font-weight:400}
+.mpan audio{width:100%;margin-top:8px}
+.mpan iframe{width:100%;border:0;border-radius:12px;margin-top:8px}
 .credit{margin:28px auto 36px;text-align:center;color:var(--muted);font-size:.85rem}
 .draft{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -81,6 +96,8 @@ input.ans:focus{outline:none;border-color:var(--accent)}
 <body>
 <main id="app"></main>
 <footer class="credit">Zakladatel aplikace: <b>Filip Horáček</b></footer>
+<button class="mfab" id="mfab" aria-label="Hudba">🎵</button>
+<section class="mpan" id="mpan" aria-hidden="true"></section>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script src="maps.js"></script>
@@ -437,6 +454,7 @@ function grade(val,btn){
   var nb=document.getElementById("next");nb.onclick=function(){S.i++;showQ()};nb.focus();
 }
 document.addEventListener("keydown",function(e){
+  if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;
   if(!S.cont||S.done||S.mode!=="choice"||S.locked||!S.cur||!S.queue.length)return;
   var n=parseInt(e.key,10);
   if(n>=1&&n<=4){var b=app.querySelectorAll(".opt")[n-1];if(b)b.click()}
@@ -593,6 +611,92 @@ function profile(){
   document.getElementById("pwb").onclick=function(){pwScreen(false)};
   document.getElementById("outb").onclick=function(){S.cont=null;S.queue=[];S.cur=null;SB.auth.signOut()};
 }
+/* ================= HUDBA ================= */
+var MUS={tab:"s",res:[],cur:-1,ready:false};
+function musLink(u){
+  u=String(u||"").trim();var m;
+  if((m=u.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(playlist|album|track|artist|episode|show)\/([A-Za-z0-9]+)/)))
+    return {src:"https://open.spotify.com/embed/"+m[1]+"/"+m[2]+"?utm_source=generator",h:152,kind:"Spotify"};
+  if(/(youtube\.com|youtu\.be)/.test(u)){
+    if((m=u.match(/[?&]list=([A-Za-z0-9_-]+)/)))return {src:"https://www.youtube.com/embed/videoseries?list="+m[1],h:220,kind:"YouTube"};
+    if((m=u.match(/youtu\.be\/([A-Za-z0-9_-]{11})/))||(m=u.match(/[?&]v=([A-Za-z0-9_-]{11})/))||(m=u.match(/embed\/([A-Za-z0-9_-]{11})/)))return {src:"https://www.youtube.com/embed/"+m[1],h:220,kind:"YouTube"};
+  }
+  return null;
+}
+function musOpen(on){
+  var p=document.getElementById("mpan");p.classList.toggle("open",on);p.setAttribute("aria-hidden",on?"false":"true");
+  if(on&&!MUS.ready)musBuild();
+}
+function musShow(on){
+  var b=document.getElementById("mfab");if(!b)return;
+  b.style.display=on?"block":"none";
+  if(!on){musOpen(false);musStop()}
+}
+function musStop(){
+  var a=document.getElementById("maud");if(a){a.pause();a.removeAttribute("src")}
+  var f=document.getElementById("mfr");if(f)f.innerHTML="";
+  MUS.cur=-1;musList();
+}
+function musBuild(){
+  MUS.ready=true;
+  var saved="";try{saved=localStorage.getItem("zem_music")||""}catch(x){}
+  document.getElementById("mpan").innerHTML='<div class="mhead"><h3>🎵 Hudba při cvičení</h3><button class="back" id="mx" aria-label="Zavřít">✕</button></div>'+
+   '<div class="row"><button class="chip" id="mts" aria-pressed="true">Hledat písničku</button><button class="chip" id="mtl" aria-pressed="false">Odkaz na playlist</button></div>'+
+   '<div id="mps"><div class="mrow"><input type="text" id="mq" placeholder="Interpret nebo název písničky…" autocomplete="off"><button class="btn" id="mgo">Hledat</button></div><ul class="mres" id="mlist"></ul><p class="note" id="mmsg">Přehrávají se 30sekundové ukázky, po skončení jedna naváže další ze seznamu.</p></div>'+
+   '<div id="mpl" style="display:none"><div class="mrow"><input type="text" id="mlink" placeholder="Vlož odkaz na Spotify nebo YouTube" autocomplete="off"><button class="btn" id="mplay">Přehrát</button></div><p class="note" id="mlmsg">Funguje odkaz na písničku, album nebo playlist ze Spotify a na video nebo playlist z YouTube. Spotify hraje celé písně, když jsi v prohlížeči přihlášený do Spotify, jinak jen ukázky.</p></div>'+
+   '<div id="mfr"></div><audio id="maud" controls preload="none"></audio>';
+  var inp=document.getElementById("mlink");inp.value=saved;
+  document.getElementById("mx").onclick=function(){musOpen(false)};
+  document.getElementById("mts").onclick=function(){musTab("s")};
+  document.getElementById("mtl").onclick=function(){musTab("l")};
+  document.getElementById("mgo").onclick=musSearch;
+  document.getElementById("mq").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();musSearch()}};
+  document.getElementById("mplay").onclick=musEmbed;
+  inp.onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();musEmbed()}};
+  document.getElementById("maud").onended=function(){if(MUS.cur+1<MUS.res.length)musPlay(MUS.cur+1)};
+}
+function musTab(t){
+  MUS.tab=t;
+  document.getElementById("mps").style.display=t==="s"?"block":"none";
+  document.getElementById("mpl").style.display=t==="l"?"block":"none";
+  document.getElementById("mts").setAttribute("aria-pressed",String(t==="s"));
+  document.getElementById("mtl").setAttribute("aria-pressed",String(t==="l"));
+}
+function musMsg(id,t){var e=document.getElementById(id);if(e)e.textContent=t}
+function musList(){
+  var ul=document.getElementById("mlist");if(!ul)return;
+  ul.innerHTML=MUS.res.map(function(x,i){
+    return '<li class="'+(i===MUS.cur?"on":"")+'"><button data-i="'+i+'"><img alt="" src="'+esc(x.artworkUrl60||"")+'"><span>'+esc(x.trackName)+'<small>'+esc(x.artistName)+'</small></span></button></li>';
+  }).join("");
+  Array.prototype.forEach.call(ul.querySelectorAll("button"),function(b){b.onclick=function(){musPlay(+b.getAttribute("data-i"))}});
+}
+function musSearch(){
+  var q=document.getElementById("mq").value.trim();if(!q)return;
+  musMsg("mmsg","Hledám…");
+  fetch("https://itunes.apple.com/search?media=music&entity=song&limit=25&country=CZ&term="+encodeURIComponent(q))
+    .then(function(r){return r.json()})
+    .then(function(j){
+      MUS.res=(j.results||[]).filter(function(x){return x.previewUrl});MUS.cur=-1;musList();
+      musMsg("mmsg",MUS.res.length?"Klepni na písničku. Přehrávají se 30sekundové ukázky, po skončení naváže další.":"Nic jsem nenašel, zkus jiný název.");
+    })
+    .catch(function(){musMsg("mmsg","Hledání se nepovedlo, zkus to znovu.")});
+}
+function musPlay(i){
+  var x=MUS.res[i];if(!x)return;
+  MUS.cur=i;var f=document.getElementById("mfr");if(f)f.innerHTML="";
+  var a=document.getElementById("maud");a.src=x.previewUrl;
+  var pr=a.play();if(pr&&pr.catch)pr.catch(function(){});
+  musList();
+}
+function musEmbed(){
+  var v=document.getElementById("mlink").value,l=musLink(v);
+  if(!l){musMsg("mlmsg","Tenhle odkaz nepoznávám. Vlož odkaz ze Spotify (open.spotify.com) nebo z YouTube.");return}
+  try{localStorage.setItem("zem_music",v.trim())}catch(x){}
+  var a=document.getElementById("maud");a.pause();a.removeAttribute("src");MUS.cur=-1;musList();
+  document.getElementById("mfr").innerHTML='<iframe src="'+esc(l.src)+'" height="'+l.h+'" allow="autoplay; encrypted-media; clipboard-write; fullscreen; picture-in-picture" loading="lazy" title="'+l.kind+'"></iframe>';
+  musMsg("mlmsg",l.kind+" přehrávač je načtený, spusť ho tlačítkem play.");
+}
+document.getElementById("mfab").onclick=function(){musOpen(!document.getElementById("mpan").classList.contains("open"))};
 function boot(){
   var cfg=window.ZEM_CONFIG;
   if(!cfg||!cfg.url||!cfg.anonKey||/VLOZ/i.test(cfg.url+cfg.anonKey)||!window.supabase){
@@ -602,7 +706,7 @@ function boot(){
   SB=window.supabase.createClient(cfg.url,cfg.anonKey);
   if(/type=recovery/.test(location.hash))RECOVERY=true;
   SB.auth.onAuthStateChange(function(ev,session){
-    var was=!!USER;USER=session?session.user:null;
+    var was=!!USER;USER=session?session.user:null;musShow(!!USER);
     if(ev==="PASSWORD_RECOVERY"){RECOVERY=true;setTimeout(function(){pwScreen(true)},0);return}
     if(RECOVERY){if(USER)setTimeout(function(){pwScreen(true)},0);else if(ev==="INITIAL_SESSION"||ev==="SIGNED_OUT"){RECOVERY=false;authScreen("login")}return}
     if(!USER){authScreen("login");return}
