@@ -91,6 +91,20 @@ input.ans:focus{outline:none;border-color:var(--accent)}
 .mres small{display:block;color:var(--muted);font-weight:400}
 .mpan audio{width:100%;margin-top:8px}
 .mpan iframe{width:100%;border:0;border-radius:12px;margin-top:8px}
+.surfsc{position:relative;height:104px;border-radius:14px;overflow:hidden;background:linear-gradient(#a9e1f7,#4aa6d6 62%,#2a79b0);border:1px solid var(--line);margin-bottom:8px}
+.surfsc.danger{box-shadow:inset 0 0 0 3px var(--bad)}
+.waves{position:absolute;left:0;right:0;bottom:0;height:46px;background-repeat:repeat-x;background-size:100px 46px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='46'%3E%3Cpath d='M0 22Q25 2 50 22T100 22V46H0Z' fill='%23fff' fill-opacity='.5'/%3E%3C/svg%3E");animation:wv 2s linear infinite}
+@keyframes wv{to{background-position:-100px 0}}
+.surfer,.shark{position:absolute;bottom:20px;font-size:40px;line-height:1}
+.surfer{left:70%;animation:bob .7s ease-in-out infinite alternate}
+.shark{transition:left .12s linear;transform:scaleX(-1)}
+@keyframes bob{from{transform:translateY(0) rotate(-5deg)}to{transform:translateY(-6px) rotate(5deg)}}
+.ghud{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-weight:650}
+.gapbar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:6px}
+.gapbar i{display:block;height:100%;background:var(--ok);transition:width .1s,background .2s}
+.opts.g2{grid-template-columns:1fr 1fr}
+.game .mapbox svg{max-height:32vh}
+.game .q{font-size:1.1rem;margin:8px 0}
 .credit{margin:28px auto 36px;text-align:center;color:var(--muted);font-size:.85rem}
 .draft{margin-top:30px;color:var(--muted);font-size:.8rem;text-align:center}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -190,7 +204,7 @@ var ORDER=["eu","am","as","cz"];
 /* ================= STAV ================= */
 var app=document.getElementById("app");
 var S={cont:null,scope:"all",sel:{},topics:{},mode:"choice",n:10,dir:"f",queue:[],i:0,score:0,wrong:[],cur:null,locked:false,done:false};
-var best={},recent=[],stats={},allRes=[];
+var best={},recent=[],stats={},allRes=[],surfRes=[];
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
 function cs(a,b){return a.localeCompare(b,"cs")}
@@ -204,6 +218,7 @@ function home(){
     var sub=C.countries.length?C.countries.length+" států":"řeky, pohoří, kraje";
     h+='<button class="cont" data-id="'+id+'"><span class="ic">'+C.icon+'</span><b>'+esc(C.title)+'</b><small>'+sub+'</small>'+(stats[id]?'<span class="best">Průměr: '+pctOf(stats[id])+' % · '+stats[id].games+' '+kol(stats[id].games)+'</span>':'<span class="best" style="color:var(--muted)">Zatím nic neprocvičeno</span>')+'</button>';
   });
+  h+='<button class="cont" id="surfcard"><span class="ic">🦈</span><b>Surf</b><small>Česko · honička se žralokem</small><span class="best">'+(surfBest("*")?'Rekord: '+surfBest("*")+' m':'Zatím nehráno')+'</span></button>';
   h+='</div>';
   if(recent.length){
     h+='<h2>Moje poslední výsledky</h2><ul class="mist">'+recent.map(function(x){
@@ -215,6 +230,7 @@ function home(){
   Array.prototype.forEach.call(app.querySelectorAll(".cont"),function(b){b.onclick=function(){openCont(b.getAttribute("data-id"))}});
   document.getElementById("out").onclick=function(){S.cont=null;S.queue=[];S.cur=null;SB.auth.signOut()};
   document.getElementById("prof").onclick=profile;
+  document.getElementById("surfcard").onclick=surfMenu;
 }
 function openCont(id){
   S.cont=CONTS[id];S.scope=S.cont.countries.length?"all":"all";S.sel={};
@@ -568,7 +584,9 @@ function pwScreen(recovery){
 }
 function loadResults(){
   return Promise.resolve(SB.from("results").select("cont,scope,score,total,created_at").order("created_at",{ascending:false}).limit(1000)).then(function(r){
-    allRes=(r&&!r.error&&r.data)?r.data:[];
+    var rows=(r&&!r.error&&r.data)?r.data:[];
+    surfRes=rows.filter(function(x){return x.cont==="surf"});
+    allRes=rows.filter(function(x){return x.cont!=="surf"});
     recompute();
   }).catch(function(){});
 }
@@ -598,7 +616,7 @@ function profile(){
   else{
     h+='<div class="panel"><div class="big" style="margin:0">'+pctOf(t)+' %</div><p class="sub" style="text-align:center">celková úspěšnost · '+t.score+' správně z '+t.total+' odpovědí</p></div>';
     var bestAll=null;allRes.forEach(function(x){if(x.total>=10){var p=Math.round(x.score/x.total*100);if(bestAll==null||p>bestAll)bestAll=p}});
-    h+='<div class="cards"><div class="kc"><p><b>Odehraná kola</b></p><h3>'+t.games+'</h3></div><div class="kc"><p><b>Zodpovězeno otázek</b></p><h3>'+t.total+'</h3></div><div class="kc"><p><b>Nejlepší kolo</b> (od 10 otázek)</p><h3>'+(bestAll==null?"–":bestAll+" %")+'</h3></div></div>';
+    h+='<div class="cards"><div class="kc"><p><b>Odehraná kola</b></p><h3>'+t.games+'</h3></div><div class="kc"><p><b>Zodpovězeno otázek</b></p><h3>'+t.total+'</h3></div><div class="kc"><p><b>Nejlepší kolo</b> (od 10 otázek)</p><h3>'+(bestAll==null?"–":bestAll+" %")+'</h3></div>'+(surfBest("*")?'<div class="kc"><p><b>🦈 Surf – rekord</b></p><h3>'+surfBest("*")+' m</h3></div>':'')+'</div>';
     h+='<h2>Podle oblasti</h2><div class="panel">';
     ORDER.forEach(function(id){
       var s=stats[id],C=CONTS[id];
@@ -614,6 +632,120 @@ function profile(){
   document.getElementById("pwb").onclick=function(){pwScreen(false)};
   document.getElementById("outb").onclick=function(){S.cont=null;S.queue=[];S.cur=null;SB.auth.signOut()};
 }
+/* ================= SURF (hra) ================= */
+var SF={topic:"all",mode:"choice"},G=null;
+function surfBest(t){var b=0;surfRes.forEach(function(x){if((t==="*"||x.scope===t)&&x.score>b)b=x.score});return b}
+function surfMenu(){
+  if(G){G.alive=false;cancelAnimationFrame(G.raf);G=null}
+  S.cont=null;
+  var rec=surfBest(SF.topic);
+  var h='<div class="top"><button class="back" id="back">← Zpět</button></div><h1>🦈 Surf</h1><p class="sub">Žralok tě dohání. Každá správná odpověď tě od něj odrazí, ale čím dál doplaveš, tím rychleji se to žene. Otázky jsou ze slepé mapy Česka. Jakmile tě žralok dostane, je konec.</p>';
+  h+='<div class="panel"><div class="row"><span class="l">Co</span>'+chips("topic",[["all","Vše dohromady"],["mapc","Města"],["mapr","Řeky"],["mapm","Pohoří"]],SF.topic)+'</div>';
+  h+='<div class="row"><span class="l">Odpovědi</span>'+chips("mode",[["choice","Výběr ze 4"],["type","Psaní"]],SF.mode)+'</div>';
+  h+='<p class="note">'+(rec?'🏆 Tvůj rekord v této hře: <b>'+rec+' m</b>':'V této hře zatím nemáš rekord.')+(SF.mode==="type"?' Při psaní nevadí diakritika ani velká písmena a za správnou odpověď máš větší náskok.':'')+'</p></div>';
+  h+='<div class="stack"><button class="btn" id="go">🏄 Surfovat!</button></div>';
+  app.innerHTML=h;
+  document.getElementById("back").onclick=home;
+  document.getElementById("go").onclick=surfStart;
+  Array.prototype.forEach.call(app.querySelectorAll("[data-k]"),function(b){b.onclick=function(){SF[b.getAttribute("data-k")]=b.getAttribute("data-v");surfMenu()}});
+}
+function surfStart(){
+  S.cont=CONTS.cz;S.scope="all";S.sel={};
+  var cats=SF.topic==="all"?["mapc","mapr","mapm"]:[SF.topic];
+  G={cats:cats,decks:{},gap:70,dist:0,correct:0,wrong:0,level:1,lv:0,paused:false,alive:true,locked:false,last:performance.now(),missed:[],cur:null,raf:0};
+  app.innerHTML='<div class="game"><div class="top"><button class="back" id="gx" aria-label="Ukončit">✕</button><div class="ghud" style="flex:1"><span id="gd">0 m</span><span id="gl">Úroveň 1</span><span id="gb"></span></div></div>'+
+    '<div class="surfsc" id="gsc"><div class="shark" id="gk">🦈</div><div class="surfer" id="gs">🏄</div><div class="waves" id="gw"></div></div>'+
+    '<div class="gapbar"><i id="gg"></i></div><div id="gq"></div></div>';
+  document.getElementById("gx").onclick=function(){surfFinish(false)};
+  surfNext();
+  G.raf=requestAnimationFrame(surfTick);
+}
+function surfItem(){
+  var c=G.cats[Math.floor(Math.random()*G.cats.length)];
+  if(!G.decks[c]||!G.decks[c].length)G.decks[c]=shuffle(mapItems(c));
+  return G.decks[c].pop();
+}
+function surfNext(){
+  if(!G||!G.alive)return;
+  var cur=mk({it:surfItem(),d:"f"});G.cur=cur;S.cur=cur;G.locked=false;
+  var h='<div class="q">'+esc(cur.prompt)+'</div><div id="mp">'+mapSvg(cur.map,false)+'</div>';
+  if(SF.mode==="choice")h+='<div class="opts g2">'+cur.opts.map(function(o,i){return '<button class="opt" data-i="'+i+'">'+esc(o)+'</button>'}).join("")+'</div>';
+  else h+='<input class="ans" id="ans" type="text" autocomplete="off" spellcheck="false" placeholder="Napiš odpověď…"><div class="stack"><button class="btn" id="chk">Odpovědět</button><button class="btn ghost" id="dk">Nevím</button></div>';
+  h+='<div id="gfb"></div>';
+  document.getElementById("gq").innerHTML=h;
+  if(SF.mode==="choice")Array.prototype.forEach.call(document.querySelectorAll("#gq .opt"),function(b){b.onclick=function(){surfAnswer(cur.opts[+b.getAttribute("data-i")],b)}});
+  else{
+    var inp=document.getElementById("ans");inp.focus();
+    inp.onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();surfAnswer(inp.value)}};
+    document.getElementById("chk").onclick=function(){surfAnswer(inp.value)};
+    document.getElementById("dk").onclick=function(){surfAnswer("")};
+  }
+}
+function surfAnswer(val,btn){
+  if(!G||!G.alive||G.locked)return;
+  G.locked=true;
+  var cur=G.cur,ok=norm(val)!==""&&cur.valid.indexOf(norm(val))>=0;
+  if(SF.mode==="choice")Array.prototype.forEach.call(document.querySelectorAll("#gq .opt"),function(b,i){b.disabled=true;if(cur.opts[i]===cur.ans)b.classList.add("ok");else if(b===btn)b.classList.add("bad")});
+  else{var a=document.getElementById("ans");if(a)a.disabled=true}
+  if(ok){
+    G.correct++;G.level=1+Math.floor(G.correct/3);G.gap=Math.min(100,G.gap+(SF.mode==="type"?30:24));
+    setTimeout(surfNext,280);
+  }else{
+    G.wrong++;G.gap-=18;
+    if(!G.missed.some(function(m){return m.ans===cur.ans}))G.missed.push({p:cur.prompt,ans:cur.ans,info:cur.info});
+    var mp=document.getElementById("mp");if(mp)mp.innerHTML=mapSvg(cur.map,true);
+    var fb=document.getElementById("gfb");if(fb)fb.innerHTML='<div class="fb bad">Správně je: '+esc(cur.ans)+'</div>';
+    G.paused=true;
+    if(G.gap<=0){surfDraw();surfFinish(true);return}
+    setTimeout(function(){if(G&&G.alive){G.paused=false;G.last=performance.now();surfNext()}},1500);
+  }
+}
+function surfTick(now){
+  if(!G||!G.alive)return;
+  var dt=Math.min(0.25,Math.max(0,(now-G.last)/1000));G.last=now;
+  if(!G.paused){G.gap-=(2.6+0.4*G.level)*dt;G.dist+=(5+1.2*G.level)*dt}
+  surfDraw();
+  if(G.gap<=0){surfFinish(true);return}
+  G.raf=requestAnimationFrame(surfTick);
+}
+function surfDraw(){
+  var g=Math.max(0,G.gap),el;
+  if((el=document.getElementById("gk")))el.style.left=(8+(100-g)*0.5)+"%";
+  if((el=document.getElementById("gd")))el.textContent=Math.round(G.dist)+" m";
+  if((el=document.getElementById("gl")))el.textContent="Úroveň "+G.level;
+  if((el=document.getElementById("gb"))){var bb=surfBest(SF.topic);el.textContent=bb?"🏆 "+Math.max(bb,Math.round(G.dist))+" m":""}
+  if((el=document.getElementById("gg"))){el.style.width=g+"%";el.style.background=g<30?"var(--bad)":"var(--ok)"}
+  if((el=document.getElementById("gsc")))el.classList.toggle("danger",g<30);
+  if(G.lv!==G.level&&(el=document.getElementById("gw"))){G.lv=G.level;el.style.animationDuration=Math.max(0.35,2/(1+G.level*0.3))+"s"}
+}
+function surfFinish(show){
+  if(!G)return;
+  G.alive=false;cancelAnimationFrame(G.raf);
+  var dist=Math.round(G.dist),prev=surfBest(SF.topic),rec=dist>prev,g=G;
+  if(dist>0){
+    surfRes.unshift({cont:"surf",scope:SF.topic,score:dist,total:g.correct,created_at:new Date().toISOString()});
+    if(SB&&USER)Promise.resolve(SB.from("results").insert({cont:"surf",scope:SF.topic,topics:"",mode:SF.mode,score:dist,total:g.correct})).then(function(){},function(){});
+  }
+  if(!show){G=null;surfMenu();return}
+  var sc=document.getElementById("gsc");if(sc){sc.classList.add("danger");var s_=document.getElementById("gs");if(s_)s_.textContent="💥"}
+  var h='<div class="top"><button class="back" id="back">← Nastavení</button></div><div class="big">🦈 Žralok tě dostal!</div><p class="sub" style="text-align:center">Doplaval jsi <b>'+dist+' m</b> · správně '+g.correct+' · chybně '+g.wrong+'</p>';
+  h+=rec&&dist>0?'<div class="fb ok" style="text-align:center">🏆 Nový rekord!'+(prev?' (předtím '+prev+' m)':'')+'</div>':'<p class="note" style="text-align:center">'+(prev?'Tvůj rekord: '+prev+' m':'')+'</p>';
+  if(g.missed.length)h+='<h2>Na tohle si dej pozor</h2><ul class="mist">'+g.missed.slice(0,10).map(function(m){return '<li>'+esc(m.p)+'<br><small>Správně: <b>'+esc(m.ans)+'</b>'+(m.info?' · '+esc(m.info):'')+'</small></li>'}).join("")+'</ul>';
+  h+='<div class="stack"><button class="btn" id="again">🏄 Znovu</button><button class="btn ghost" id="menu">Domů</button></div>';
+  setTimeout(function(){
+    if(G!==g)return;
+    app.innerHTML=h;G=null;
+    document.getElementById("back").onclick=surfMenu;
+    document.getElementById("again").onclick=surfStart;
+    document.getElementById("menu").onclick=home;
+  },900);
+}
+document.addEventListener("keydown",function(e){
+  if(!G||!G.alive||SF.mode!=="choice"||G.locked)return;
+  if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;
+  var n=parseInt(e.key,10);
+  if(n>=1&&n<=4){var b=document.querySelectorAll("#gq .opt")[n-1];if(b)b.click()}
+});
 /* ================= HUDBA ================= */
 var MUS={tab:"s",res:[],q:[],ready:false,inst:0,base:["https://api.piped.private.coffee","https://pipedapi.kavin.rocks","https://pipedapi.adminforge.de"]};
 try{MUS.q=JSON.parse(localStorage.getItem("zem_queue")||"[]")||[]}catch(x){MUS.q=[]}
