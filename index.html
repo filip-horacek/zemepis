@@ -128,7 +128,8 @@ var CZ_RIV=["Vltava;Labe","Berounka;Vltava","Sázava;Vltava","Lužnice;Vltava","
 var CZ_MNT=["Krkonoše;Sněžka","Hrubý Jeseník;Praděd","Šumava;Plechý","Krušné hory;Klínovec","Orlické hory;Velká Deštná","Beskydy;Lysá hora","Brdy;Tok","Český les;Čerchov","Jizerské hory;Smrk","Žďárské vrchy;Devět skal","Doupovské hory;Hradiště","Blanský les;Kleť","České středohoří;Milešovka","Lužické hory;Luž","Českomoravská vrchovina;Javořice","Drahanská vrchovina;Skalky","Hostýnské vrchy;Kelčský Javorník"];
 var CZ_KR=["Jihočeský kraj;České Budějovice","Plzeňský kraj;Plzeň","Karlovarský kraj;Karlovy Vary","Ústecký kraj;Ústí nad Labem","Liberecký kraj;Liberec","Královéhradecký kraj;Hradec Králové","Pardubický kraj;Pardubice","Kraj Vysočina;Jihlava","Jihomoravský kraj;Brno","Olomoucký kraj;Olomouc","Zlínský kraj;Zlín","Moravskoslezský kraj;Ostrava"];
 
-var TOPICS={map:"🗺️ Slepá mapa",cap:"Hlavní města",lang:"Jazyky",cur:"Měny",riv:"Řeky",mnt:"Pohoří",kr:"Kraje a krajská města"};
+var CZ_CIT=["Praha;Hlavní město Praha","Brno;Jihomoravský kraj","Ostrava;Moravskoslezský kraj","Plzeň;Plzeňský kraj","Liberec;Liberecký kraj","Olomouc;Olomoucký kraj","České Budějovice;Jihočeský kraj","Hradec Králové;Královéhradecký kraj","Ústí nad Labem;Ústecký kraj","Pardubice;Pardubický kraj","Zlín;Zlínský kraj","Havířov;Moravskoslezský kraj","Kladno;Středočeský kraj","Most;Ústecký kraj","Opava;Moravskoslezský kraj","Frýdek-Místek;Moravskoslezský kraj","Karviná;Moravskoslezský kraj","Jihlava;Kraj Vysočina","Teplice;Ústecký kraj","Karlovy Vary;Karlovarský kraj","Děčín;Ústecký kraj","Chomutov;Ústecký kraj","Přerov;Olomoucký kraj","Jablonec nad Nisou;Liberecký kraj","Mladá Boleslav;Středočeský kraj","Prostějov;Olomoucký kraj","Česká Lípa;Liberecký kraj","Třebíč;Kraj Vysočina","Třinec;Moravskoslezský kraj","Tábor;Jihočeský kraj","Znojmo;Jihomoravský kraj","Příbram;Středočeský kraj","Orlová;Moravskoslezský kraj","Cheb;Karlovarský kraj","Trutnov;Královéhradecký kraj","Kolín;Středočeský kraj","Písek;Jihočeský kraj","Kroměříž;Zlínský kraj","Šumperk;Olomoucký kraj","Vsetín;Zlínský kraj","Valašské Meziříčí;Zlínský kraj","Litvínov;Ústecký kraj","Uherské Hradiště;Zlínský kraj","Hodonín;Jihomoravský kraj","Břeclav;Jihomoravský kraj","Český Těšín;Moravskoslezský kraj","Krnov;Moravskoslezský kraj","Litoměřice;Ústecký kraj","Sokolov;Karlovarský kraj","Nový Jičín;Moravskoslezský kraj","Havlíčkův Brod;Kraj Vysočina","Chrudim;Pardubický kraj","Kopřivnice;Moravskoslezský kraj","Žďár nad Sázavou;Kraj Vysočina","Bohumín;Moravskoslezský kraj","Vyškov;Jihomoravský kraj","Klatovy;Plzeňský kraj","Jindřichův Hradec;Jihočeský kraj","Blansko;Jihomoravský kraj","Strakonice;Jihočeský kraj","Beroun;Středočeský kraj","Mělník;Středočeský kraj","Kutná Hora;Středočeský kraj","Říčany;Středočeský kraj","Rakovník;Středočeský kraj","Náchod;Královéhradecký kraj","Domažlice;Plzeňský kraj","Rokycany;Plzeňský kraj","Tachov;Plzeňský kraj","Pelhřimov;Kraj Vysočina","Svitavy;Pardubický kraj","Ústí nad Orlicí;Pardubický kraj","Semily;Liberecký kraj","Jičín;Královéhradecký kraj","Rychnov nad Kněžnou;Královéhradecký kraj","Louny;Ústecký kraj","Žatec;Ústecký kraj","Prachatice;Jihočeský kraj","Český Krumlov;Jihočeský kraj","Mikulov;Jihomoravský kraj","Kyjov;Jihomoravský kraj","Bruntál;Moravskoslezský kraj","Jeseník;Olomoucký kraj"];
+var TOPICS={mapc:"🗺️ Města na mapě",maps:"🗺️ Státy na mapě",mapr:"🗺️ Řeky na mapě",mapm:"🗺️ Pohoří na mapě",cit:"Města a kraje",cap:"Hlavní města",lang:"Jazyky",cur:"Měny",riv:"Řeky",mnt:"Pohoří",kr:"Kraje a krajská města"};
 
 /* ================= PŘÍPRAVA DAT ================= */
 function uniq(a){return a.filter(function(x,i){return a.indexOf(x)===i})}
@@ -141,7 +142,7 @@ function parseCountry(s){
 }
 function parsePair(s){var f=s.split(";");return {a:f[0],b:f[1],t:f[2]?f[2].split(","):[]}}
 function mkCont(id,title,icon,reg,cs,rv,mt){
-  var C={id:id,title:title,icon:icon,reg:reg,countries:cs.map(parseCountry),riv:rv.map(parsePair),mnt:mt.map(parsePair),topics:["cap","lang","cur","riv","mnt","map"]};
+  var C={id:id,title:title,icon:icon,reg:reg,countries:cs.map(parseCountry),riv:rv.map(parsePair),mnt:mt.map(parsePair),topics:["cap","lang","cur","riv","mnt","mapc","maps","mapr","mapm"]};
   C.pCap=uniq(C.countries.map(function(x){return x.c}));
   C.pCou=C.countries.map(function(x){return x.n});
   C.pLang=uniq([].concat.apply([],C.countries.map(function(x){return x.l})));
@@ -155,11 +156,13 @@ var CONTS={
  eu:mkCont("eu","Evropa","🏰",EU_REG,EU_C,EU_RIV,EU_MNT),
  am:mkCont("am","Amerika","🌎",AM_REG,AM_C,AM_RIV,AM_MNT),
  as:mkCont("as","Asie","🏯",AS_REG,AS_C,AS_RIV,AS_MNT),
- cz:{id:"cz",title:"Česko",icon:"🇨🇿",reg:[],countries:[],topics:["riv","mnt","kr","map"],
+ cz:{id:"cz",title:"Česko",icon:"🇨🇿",reg:[],countries:[],topics:["riv","mnt","kr","cit","mapc","mapr","mapm"],
   riv:CZ_RIV.map(parsePair),mnt:CZ_MNT.map(parsePair),kr:CZ_KR.map(parsePair)}
 };
 (function(){var C=CONTS.cz;
   C.pRiv=uniq(C.riv.map(function(x){return x.b}));C.pPeak=uniq(C.mnt.map(function(x){return x.b}));
+  C.cit=CZ_CIT.map(function(x){var f=x.split(";");return {n:f[0],k:f[1]}});
+  C.pCit=C.cit.map(function(x){return x.n});C.pKraje=uniq(C.cit.map(function(x){return x.k}));
   C.pRange=C.mnt.map(function(x){return x.a});C.pKr=C.kr.map(function(x){return x.a});C.pKrC=C.kr.map(function(x){return x.b});
 })();
 var ORDER=["eu","am","as","cz"];
@@ -213,16 +216,19 @@ function related(list,cts){
   var names=cts.map(function(c){return c.n});
   return list.filter(function(r){return r.t.some(function(t){return names.indexOf(t)>=0})});
 }
-function mapItems(){
+function mapItems(t){
   var C=S.cont,Z=window.ZMAP&&window.ZMAP[C.id],out=[],cts=selCountries();
   if(!Z)return out;
-  if(C.countries.length)cts.forEach(function(c){
-    if(Z.cap[c.n])out.push({k:"map",s:"cap",cn:c});
-    if(Z.st[c.n])out.push({k:"map",s:"st",cn:c});
-  });
-  else C.kr.forEach(function(r){if(Z.kr[r.b])out.push({k:"map",s:"kr",r:r})});
-  related(C.riv,cts).forEach(function(r){if(Z.riv[r.a])out.push({k:"map",s:"riv",r:r})});
-  related(C.mnt,cts).forEach(function(r){if(Z.mnt[r.a])out.push({k:"map",s:"mnt",r:r})});
+  if(t==="mapc"){
+    if(C.countries.length)cts.forEach(function(c){if(Z.cap[c.n])out.push({k:"map",s:"cap",cn:c})});
+    else C.cit.forEach(function(c){if(Z.cit[c.n])out.push({k:"map",s:"cit",c:c})});
+  }else if(t==="maps"){
+    cts.forEach(function(c){if(Z.st[c.n])out.push({k:"map",s:"st",cn:c})});
+  }else if(t==="mapr"){
+    related(C.riv,cts).forEach(function(r){if(Z.riv[r.a])out.push({k:"map",s:"riv",r:r})});
+  }else if(t==="mapm"){
+    related(C.mnt,cts).forEach(function(r){if(Z.mnt[r.a])out.push({k:"map",s:"mnt",r:r})});
+  }
   return out;
 }
 function pickItems(){
@@ -233,7 +239,8 @@ function pickItems(){
     else if(t==="riv")related(C.riv,cts).forEach(function(r){out.push({k:"riv",r:r})});
     else if(t==="mnt")related(C.mnt,cts).forEach(function(r){out.push({k:"mnt",r:r})});
     else if(t==="kr")C.kr.forEach(function(r){out.push({k:"kr",r:r})});
-    else if(t==="map")mapItems().forEach(function(m){out.push(m)});
+    else if(t==="cit")C.cit.forEach(function(c){out.push({k:"cit",c:c})});
+    else if(t.indexOf("map")===0)mapItems(t).forEach(function(m){out.push(m)});
   });
   return out;
 }
@@ -243,7 +250,8 @@ function topicCount(t){
   if(t==="riv")return related(C.riv,cts).length;
   if(t==="mnt")return related(C.mnt,cts).length;
   if(t==="kr")return C.kr.length;
-  if(t==="map")return mapItems().length;
+  if(t==="cit")return C.cit.length;
+  if(t.indexOf("map")===0)return mapItems(t).length;
   return 0;
 }
 function chips(k,opts,val){
@@ -281,7 +289,7 @@ function setup(){
     h+='<div class="row"><span class="l">Směr</span>'+chips("dir",lbl,S.dir)+'</div>';
   }
   var total=pickItems().length;
-  if(S.topics.map&&topicCount("map")>0)h+='<p class="note">🗺️ Na slepé mapě se zvýrazní město, stát, řeka nebo pohoří (u pohoří značka ▲ na nejvyšší hoře) a ty ho pojmenuješ.</p>';
+  if(["mapc","maps","mapr","mapm"].some(function(t){return S.topics[t]&&topicCount(t)>0}))h+='<p class="note">🗺️ Na slepé mapě se zvýrazní město, stát, řeka nebo pohoří (u pohoří značka ▲ na nejvyšší hoře) a ty ho pojmenuješ.</p>';
   h+='<p class="note">K dispozici: '+total+' otázek.'+(S.mode==="type"?' Při psaní nevadí diakritika ani velká písmena.':'')+'</p></div>';
   h+='<div class="stack"><button class="btn" id="go"'+(total?'':' disabled')+'>Začít</button>';
   if(hasC)h+='<button class="btn ghost" id="study"'+(selCountries().length?'':' disabled')+'>📖 Karty zemí (učení)</button>';
@@ -340,7 +348,9 @@ function mk(q){
     else if(it.s==="st")o={prompt:"Který stát je zvýrazněn na slepé mapě?",ans:cn.n,alts:cn.na,pool:C.pCou,info:cInfo(cn),map:{s:"st",key:cn.n}};
     else if(it.s==="riv")o={prompt:"Která řeka je zvýrazněna na slepé mapě?",ans:r.a,alts:altsOf(r.a),pool:C.riv.map(function(x){return x.a}),info:"Řeka "+r.a+" se vlévá do: "+r.b+(r.t.length?" · protéká: "+r.t.join(", "):""),map:{s:"riv",key:r.a}};
     else if(it.s==="mnt")o={prompt:"Které pohoří je zvýrazněno na slepé mapě? (▲ = nejvyšší hora)",ans:r.a,alts:altsOf(r.a),pool:C.pRange,info:"Nejvyšší hora pohoří "+r.a+": "+r.b,map:{s:"mnt",key:r.a}};
-    else o={prompt:"Které krajské město je zvýrazněno na slepé mapě?",ans:r.b,alts:[],pool:C.pKrC,info:r.b+" je krajské město – "+r.a,map:{s:"kr",key:r.b}};
+    else o={prompt:"Které město je zvýrazněno na slepé mapě?",ans:it.c.n,alts:[],pool:C.pCit,info:it.c.n+" – "+it.c.k,map:{s:"cit",key:it.c.n}};
+  }else if(it.k==="cit"){
+    o={prompt:"Ve kterém kraji leží město "+it.c.n+"?",ans:it.c.k,alts:[it.c.k.replace(/ kraj$/,"").replace(/^Kraj /,"").replace(/^Hlavní město /,"")],pool:C.pKraje,info:it.c.n+" – "+it.c.k};
   }else if(it.k==="cap"){
     o=f?{prompt:"Které je hlavní město státu "+cn.n+"?",ans:cn.c,alts:cn.ca,pool:C.pCap}
        :{prompt:"Hlavní město "+cn.c+" patří kterému státu?",ans:cn.n,alts:cn.na,pool:C.pCou};
@@ -371,7 +381,7 @@ function mapSvg(m,reveal){
   Object.keys(Z.st).forEach(function(n){h+='<path class="st'+(m.s==="st"&&m.key===n?' hl':'')+'" d="'+Z.st[n]+'"/>'});
   var pt=null;
   if(m.s==="riv")h+='<path class="rvh" d="'+Z.riv[m.key]+'"/><path class="rv" d="'+Z.riv[m.key]+'"/>';
-  else if(m.s==="cap"||m.s==="kr"||m.s==="mnt")pt=Z[m.s][m.key];
+  else if(m.s==="cap"||m.s==="cit"||m.s==="mnt")pt=Z[m.s][m.key];
   else if(m.s==="st"&&Z.st[m.key].length<400&&Z.cap[m.key]){var c=Z.cap[m.key];h+='<circle class="pulse" cx="'+c[0]+'" cy="'+c[1]+'" r="22"/><circle class="ring" cx="'+c[0]+'" cy="'+c[1]+'" r="22"/>'}
   if(pt){
     if(m.s==="mnt")h+='<circle class="pulse" cx="'+pt[0]+'" cy="'+pt[1]+'" r="20"/><path class="dot" d="M'+pt[0]+' '+(pt[1]-16)+'l15 26h-30z"/>';
